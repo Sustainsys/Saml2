@@ -15,6 +15,7 @@ using Sustainsys.Saml2.Serialization;
 using Sustainsys.Saml2.Services;
 using Sustainsys.Saml2.Validation;
 using Sustainsys.Saml2.Xml;
+using System.Security.Authentication;
 using System.Text.Encodings.Web;
 
 namespace Sustainsys.Saml2.AspNetCore;
@@ -132,11 +133,17 @@ public class Saml2Handler(
 
         var effectiveIdentityProvider = await GetEffectiveIdentityProviderAsync();
 
-        var source = XmlHelpers.GetXmlTraverser(samlMessage.Xml);
         var reader = GetRequiredService<ISamlXmlReader>();
         reader.TrustedSigningKeys = effectiveIdentityProvider.SigningKeys;
         reader.AllowedAlgorithms = effectiveIdentityProvider.AllowedAlgorithms;
-        var samlResponse = reader.ReadResponse(source);
+
+        var result = reader.ReadResponse(samlMessage.Xml, TrustLevel.None);
+
+        Response response = result switch
+        {
+            ReadError<Response> readError => throw new SamlXmlException(readError.Errors),
+            Response r => r
+        };
 
         var validator = GetRequiredService<IValidator<Response, ResponseValidationParameters>>();
 
@@ -151,7 +158,7 @@ public class Saml2Handler(
             },
         };
 
-        var validatedResponse = samlResponse.Validate(validator, validationParameters);
+        var validatedResponse = response.Validate(validator, validationParameters);
 
         var validatedAssertion = validatedResponse.GetValid(r => r.Assertions.Single());
 

@@ -14,7 +14,7 @@ public partial class SamlXmlReaderTests
     [Fact]
     public void ReadAssertion_Mandatory()
     {
-        var source = GetXmlTraverser();
+        var source = GetXmlElement();
 
         var subject = new SamlXmlReader();
 
@@ -48,7 +48,7 @@ public partial class SamlXmlReaderTests
     [InlineData("./saml:Subject/saml:SubjectConfirmation/@Method", ErrorReason.MissingAttribute)]
     public void ReadAssertion_MissingMandatory(string removeXPath, ErrorReason expectedError)
     {
-        var source = GetXmlTraverser();
+        var source = GetXmlElement();
 
         DeleteNode(removeXPath, source);
 
@@ -59,9 +59,9 @@ public partial class SamlXmlReaderTests
             .WithErrors(expectedError);
     }
 
-    private static void DeleteNode(string removeXPath, XmlTraverser source)
+    private static void DeleteNode(string removeXPath, XmlElement source)
     {
-        var deleteNodes = source.CurrentNode!.SelectNodes(removeXPath, source.CurrentNode.GetNsMgr())!;
+        var deleteNodes = source.SelectNodes(removeXPath, source.GetNsMgr())!;
 
         if (deleteNodes.Count == 0)
         {
@@ -82,52 +82,16 @@ public partial class SamlXmlReaderTests
     }
 
     [Fact]
-    public void ReadAssertion_ErrorCallback()
-    {
-        var source = GetXmlTraverser(nameof(ReadAssertion_Mandatory));
-
-        DeleteNode("./@IssueInstant", source);
-
-        var subject = new SamlXmlReader();
-
-        var errorInspectorCalled = false;
-
-        void errorInspector(ReadErrorInspectorContext<Assertion> context)
-        {
-            context.Data.Id.Should().Be("a9329");
-
-            var xmlSourceElement = context.XmlSource as XmlElement;
-            xmlSourceElement.Should().NotBeNull();
-            xmlSourceElement!.GetAttribute("ID").Should().Be("a9329");
-
-            context.Errors.Count.Should().Be(1);
-            var error = context.Errors.Single();
-            error.Node.Should().BeSameAs(context.XmlSource);
-            error.LocalName.Should().Be("IssueInstant");
-            error.Reason.Should().Be(ErrorReason.MissingAttribute);
-            error.Ignore.Should().BeFalse();
-
-            error.Ignore = true;
-
-            errorInspectorCalled = true;
-        }
-
-        subject.ReadAssertion(source, errorInspector);
-
-        errorInspectorCalled.Should().BeTrue();
-    }
-
-    [Fact]
     public void ReadAssertion_CanReadOptional()
     {
-        var source = GetXmlTraverser();
+        var source = GetXmlElement();
 
-        ((XmlElement)source.CurrentNode!).Sign(
-            TestData.Certificate, source.CurrentNode![Constants.Elements.Issuer, Constants.Namespaces.SamlUri]!);
+        source.Sign(
+            TestData.Certificate, source[Constants.Elements.Issuer, Constants.Namespaces.SamlUri]!);
 
         var subject = new SamlXmlReader();
 
-        var actual = subject.ReadAssertion(source, null);
+        var actual = subject.ReadAssertion(source).EnsureSuccess();
 
         var expected = new Assertion()
         {

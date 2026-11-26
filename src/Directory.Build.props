@@ -14,4 +14,9 @@
 	<ItemGroup>
 		<InternalsVisibleTo Include="$(AssemblyName).Tests" />
 	</ItemGroup>
+
+	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+		<PackageReference Include="PolySharp" version="1.17.1" />
+	</ItemGroup>
+
 </Project>

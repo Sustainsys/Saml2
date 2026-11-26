@@ -9,7 +9,7 @@ namespace Sustainsys.Saml2.Xml;
 /// Context for an error inspector.
 /// </summary>
 /// <typeparam name="TData">Type of the data read</typeparam>
-public class ReadErrorInspectorContext<TData>
+public class ReadError<TData>
 {
     /// <summary>
     /// The data read
@@ -19,10 +19,23 @@ public class ReadErrorInspectorContext<TData>
     /// <summary>
     /// The XML source, if this was a parsing event.
     /// </summary>
-    public required XmlNode? XmlSource { get; set; }
+    public required XmlNode XmlSource { get; set; }
 
     /// <summary>
     /// The errors found
     /// </summary>
     public required IList<Error> Errors { get; set; }
+
+    /// <summary>
+    /// Reruns validation, if all Errors are supressed, the result
+    /// is returned.
+    /// </summary>
+    /// <returns>ReadResult</returns>
+    public ReadResult<TData> ReValidate() =>
+        Errors.All(e => e.Ignore) ? Data : this;
 }
+
+/// <summary>
+/// Result of a read operation.
+/// </summary>
+public union ReadResult<TData>(TData, ReadError<TData>);

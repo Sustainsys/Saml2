@@ -3,18 +3,19 @@
 
 using Sustainsys.Saml2.Saml;
 using Sustainsys.Saml2.Xml;
+using System.Xml;
 using static Sustainsys.Saml2.Constants;
 
 namespace Sustainsys.Saml2.Serialization;
 
 public partial class SamlXmlReader
 {
-    /// <inheritdoc/>
-    public Assertion ReadAssertion(
-        XmlTraverser source,
-        Action<ReadErrorInspectorContext<Assertion>>? errorInspector = null)
+    // Don't know yet if we need this to be public or not, so keep it internal
+    // to allow tests to use it.
+    internal ReadResult<Assertion> ReadAssertion(XmlElement xmlElement)
     {
         Assertion assertion = default!;
+        var source = new XmlTraverser(xmlElement);
 
         if (source.EnsureName(Elements.Assertion, Namespaces.SamlUri))
         {
@@ -22,11 +23,7 @@ public partial class SamlXmlReader
             source.MoveNext(true);
         }
 
-        CallErrorInspector(errorInspector, assertion, source);
-
-        source.ThrowOnErrors();
-
-        return assertion;
+        return source.CreateResult(assertion);
     }
 
     /// <summary>

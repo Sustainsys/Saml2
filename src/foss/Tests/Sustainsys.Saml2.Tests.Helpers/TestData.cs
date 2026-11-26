@@ -11,13 +11,6 @@ namespace Sustainsys.Saml2.Tests.Helpers;
 
 public static class TestData
 {
-    public static XmlTraverser GetXmlTraverser<TDirectory>([CallerMemberName] string? testName = null)
-    {
-        var document = GetXmlDocument<TDirectory>(testName);
-
-        return new XmlTraverser(document?.DocumentElement ?? throw new InvalidOperationException("Missing file or XmlDoc contained no DocumentElement"));
-    }
-
     public static XmlDocument? GetXmlDocument<TDirectory>([CallerMemberName] string? testName = null)
     {
         ArgumentNullException.ThrowIfNull(testName);

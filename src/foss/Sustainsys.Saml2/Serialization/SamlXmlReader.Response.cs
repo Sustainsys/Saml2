@@ -1,8 +1,10 @@
 ﻿// Copyright (c) Sustainsys AB. All rights reserved.
 // Licensed under the MIT license. See LICENSE in the project root for license information.
 
+using Sustainsys.Saml2.Saml;
 using Sustainsys.Saml2.Samlp;
 using Sustainsys.Saml2.Xml;
+using System.Xml;
 using static Sustainsys.Saml2.Constants;
 
 namespace Sustainsys.Saml2.Serialization;
@@ -10,10 +12,10 @@ namespace Sustainsys.Saml2.Serialization;
 partial class SamlXmlReader
 {
     /// <inheritdoc/>
-    public Response ReadResponse(
-        XmlTraverser source,
-        Action<ReadErrorInspectorContext<Response>>? errorInspector = null)
+    public ReadResult<Response> ReadResponse(XmlElement xmlElement, TrustLevel trustLevel)
     {
+        XmlTraverser source = new(xmlElement, trustLevel);
+
         Response response = default!;
 
         if (source.EnsureName(Elements.Response, Namespaces.SamlpUri))
@@ -23,11 +25,7 @@ partial class SamlXmlReader
 
         source.MoveNext(true);
 
-        CallErrorInspector(errorInspector, response, source);
-
-        source.ThrowOnErrors();
-
-        return response;
+        return source.CreateResult(response);
     }
 
     /// <summary>

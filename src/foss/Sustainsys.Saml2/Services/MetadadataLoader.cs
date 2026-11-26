@@ -72,16 +72,13 @@ public class MetadataLoader(ISamlXmlReader samlXmlReader) : IMetadadataLoader
             return null;
         }
 
-        XmlTraverser xmlTraverser = new(xmlDoc.DocumentElement, trustLevel);
+        samlXmlReader.TrustedSigningKeys = trustedSigningKeys;
+        samlXmlReader.AllowedAlgorithms = allowedAlgorithms;
 
-        if (xmlTraverser.HasName(Constants.Elements.EntityDescriptor, Constants.Namespaces.MetadataUri))
+        return samlXmlReader.ReadEntityDescriptor(xmlDoc.DocumentElement, trustLevel) switch
         {
-            samlXmlReader.TrustedSigningKeys = trustedSigningKeys;
-            samlXmlReader.AllowedAlgorithms = allowedAlgorithms;
-
-            return samlXmlReader.ReadEntityDescriptor(xmlTraverser);
-        }
-
-        return null;
+            ReadError<EntityDescriptor> e => throw new SamlXmlException(e.Errors),
+            EntityDescriptor ed => ed
+        };
     }
 }

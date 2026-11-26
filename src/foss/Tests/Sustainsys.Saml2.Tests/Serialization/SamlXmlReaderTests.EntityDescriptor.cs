@@ -8,6 +8,7 @@ using Sustainsys.Saml2.Tests.Helpers;
 using Sustainsys.Saml2.Tests.Xml;
 using Sustainsys.Saml2.Xml;
 using System.Security.Cryptography.X509Certificates;
+using System.Xml;
 
 namespace Sustainsys.Saml2.Tests.Serialization;
 
@@ -16,9 +17,9 @@ public partial class SamlXmlReaderTests
     [Fact]
     public void ReadEntityDescriptor_Mandatory()
     {
-        var xmlTraverser = GetXmlTraverser();
+        var xmlElement = GetXmlElement();
 
-        var actual = new SamlXmlReader().ReadEntityDescriptor(xmlTraverser);
+        var actual = new SamlXmlReader().ReadEntityDescriptor(xmlElement, TrustLevel.None);
 
         var expected = new EntityDescriptor
         {
@@ -38,9 +39,9 @@ public partial class SamlXmlReaderTests
     [Fact]
     public void ReadEntityDescriptor_MissingEntityId()
     {
-        var xmlTraverser = GetXmlTraverser();
+        var xmlElement = GetXmlElement();
 
-        new SamlXmlReader().Invoking(s => s.ReadEntityDescriptor(xmlTraverser))
+        new SamlXmlReader().Invoking(s => s.ReadEntityDescriptor(xmlElement, TrustLevel.None))
             .Should().Throw<SamlXmlException>()
             .WithErrors(ErrorReason.MissingAttribute);
     }
@@ -48,9 +49,9 @@ public partial class SamlXmlReaderTests
     [Fact]
     public void ReadEntityDescriptor_ValidatesNamespace()
     {
-        var xmlTraverser = GetXmlTraverser();
+        var xmlElement = GetXmlElement();
 
-        new SamlXmlReader().Invoking(s => s.ReadEntityDescriptor(xmlTraverser))
+        new SamlXmlReader().Invoking(s => s.ReadEntityDescriptor(xmlElement, TrustLevel.None))
             .Should().Throw<SamlXmlException>()
             .WithErrors(ErrorReason.UnexpectedNamespace);
     }
@@ -58,9 +59,9 @@ public partial class SamlXmlReaderTests
     [Fact]
     public void ReadEntityDescriptor_ValidatesLocalName()
     {
-        var xmlTraverser = GetXmlTraverser();
+        var xmlElement = GetXmlElement();
 
-        new SamlXmlReader().Invoking(s => s.ReadEntityDescriptor(xmlTraverser))
+        new SamlXmlReader().Invoking(s => s.ReadEntityDescriptor(xmlElement, TrustLevel.None))
             .Should().Throw<SamlXmlException>()
             .WithErrors(ErrorReason.UnexpectedLocalName)
             .WithMessage("*name*EntityDescriptor*");
@@ -69,9 +70,9 @@ public partial class SamlXmlReaderTests
     [Fact]
     public void ReadEntityDescriptor_OptionalAttributes()
     {
-        var xmlTraverser = GetXmlTraverser();
+        var xmlElement = GetXmlElement();
 
-        var actual = new SamlXmlReader().ReadEntityDescriptor(xmlTraverser);
+        var actual = new SamlXmlReader().ReadEntityDescriptor(xmlElement, TrustLevel.None);
 
         var expected = new EntityDescriptor
         {
@@ -94,9 +95,9 @@ public partial class SamlXmlReaderTests
     [Fact]
     public void ReadEntityDescriptor_MissingChildren()
     {
-        var xmlTraverser = GetXmlTraverser();
+        var xmlElement = GetXmlElement();
 
-        new SamlXmlReader().Invoking(s => s.ReadEntityDescriptor(xmlTraverser))
+        new SamlXmlReader().Invoking(s => s.ReadEntityDescriptor(xmlElement, TrustLevel.None))
             .Should().Throw<SamlXmlException>()
             .WithErrors(ErrorReason.MissingElement);
     }
@@ -104,16 +105,12 @@ public partial class SamlXmlReaderTests
     [Fact]
     public void ReadEntityDescriptor_ValidateSignature()
     {
-        var xmlTraverser = GetXmlTraverser();
+        var xmlElement = GetXmlElement();
         var signingKeys = new[]
         {
             new SigningKey
             {
-#if NET9_0_OR_GREATER
                 Certificate = X509CertificateLoader.LoadCertificateFromFile("stubidp.sustainsys.com.cer"),
-#else
-                Certificate = new X509Certificate2("stubidp.sustainsys.com.cer"),
-#endif
                 TrustLevel = TrustLevel.ConfiguredKey
             }
         };
@@ -123,22 +120,25 @@ public partial class SamlXmlReaderTests
             TrustedSigningKeys = signingKeys,
             AllowedAlgorithms = SignedXmlHelperTests.allowedHashes
         }
-        .ReadEntityDescriptor(xmlTraverser);
+        .ReadEntityDescriptor(xmlElement, TrustLevel.None)
+        .EnsureSuccess();
 
-        actual.TrustLevel.Should().Be(TrustLevel.ConfiguredKey | TrustLevel.HasSignature);
+        actual.Should().BeOfType<EntityDescriptor>();
+
+        (actual as EntityDescriptor).TrustLevel.Should().Be(TrustLevel.ConfiguredKey | TrustLevel.HasSignature);
     }
 
     [Fact]
     public void ReadEntityDescriptor_ValidateSignature_ReportsError()
     {
-        var xmlTraverser = GetXmlTraverser();
+        var xmlElement = GetXmlElement();
 
         var actual = new SamlXmlReader
         {
             TrustedSigningKeys = TestData.SingleSigningKey,
             AllowedAlgorithms = SignedXmlHelperTests.allowedHashes
         }
-            .Invoking(s => s.ReadEntityDescriptor(xmlTraverser))
+            .Invoking(s => s.ReadEntityDescriptor(xmlElement, TrustLevel.None))
             .Should().Throw<SamlXmlException>()
             .WithErrors(ErrorReason.SignatureFailure);
     }
@@ -146,10 +146,10 @@ public partial class SamlXmlReaderTests
     [Fact]
     public void ReadEntityDescriptor_ValidateElementName()
     {
-        var xmlTraverser = GetXmlTraverser();
+        var xmlElement = GetXmlElement();
 
         var actual = new SamlXmlReader()
-            .Invoking(s => s.ReadEntityDescriptor(xmlTraverser))
+            .Invoking(s => s.ReadEntityDescriptor(xmlElement, TrustLevel.None))
             .Should().Throw<SamlXmlException>()
             .WithErrors(ErrorReason.UnexpectedLocalName, ErrorReason.UnexpectedNamespace)
             .WithMessage("Unexpected*metadata*");
@@ -158,40 +158,40 @@ public partial class SamlXmlReaderTests
     [Fact]
     public void ReadEntityDescriptor_ReadsExtensions()
     {
-        var xmlTraverser = GetXmlTraverser();
+        var xmlElement = GetXmlElement();
 
         new SamlXmlReader()
-            .Invoking(s => s.ReadEntityDescriptor(xmlTraverser))
+            .Invoking(s => s.ReadEntityDescriptor(xmlElement, TrustLevel.None))
             .Should().NotThrow();
     }
 
     [Fact]
     public void ReadEntityDescriptor_ReadsNonSupportedRoleDescriptors()
     {
-        var xmlTraverser = GetXmlTraverser();
+        var xmlElement = GetXmlElement();
 
         new SamlXmlReader()
-            .Invoking(s => s.ReadEntityDescriptor(xmlTraverser))
+            .Invoking(s => s.ReadEntityDescriptor(xmlElement, TrustLevel.None))
             .Should().NotThrow();
     }
 
     [Fact]
     public void ReadEntityDescriptor_ADFS()
     {
-        var xmlTraverser = GetXmlTraverser();
+        var xmlElement = GetXmlElement();
 
         new SamlXmlReader()
-            .Invoking(s => s.ReadEntityDescriptor(xmlTraverser))
+            .Invoking(s => s.ReadEntityDescriptor(xmlElement, TrustLevel.None))
             .Should().NotThrow();
     }
 
     [Fact]
     public void ReadEntityDescriptor_WrongNamespaceRoleDescriptor()
     {
-        var xmlTraverser = GetXmlTraverser();
+        var xmlElement = GetXmlElement();
 
         new SamlXmlReader()
-            .Invoking(s => s.ReadEntityDescriptor(xmlTraverser))
+            .Invoking(s => s.ReadEntityDescriptor(xmlElement, TrustLevel.None))
             .Should().Throw<SamlXmlException>()
             .WithErrors(ErrorReason.UnexpectedNamespace);
     }

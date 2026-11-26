@@ -94,13 +94,13 @@ public class XmlTraverser
     }
 
     /// <summary>
-    /// Throws exception if the error collection is non-empty.
+    /// Creates a <see cref="ReadResult{TData}"/> after ensuring that traversion is complete.
     /// </summary>
-    public void ThrowOnErrors()
+    public ReadResult<TData> CreateResult<TData>(TData data)
     {
         if (parent != null)
         {
-            throw new InvalidOperationException("ThrowOnErrors can only be called from the root traverser.");
+            throw new InvalidOperationException("Createresult can only be called from the root traverser.");
         }
 
         if (CurrentNode != null)
@@ -108,10 +108,17 @@ public class XmlTraverser
             throw new InvalidOperationException("Before completing the traversal, call MoveNext to move past the root element. The root element must also be marked as completely processed for the child processing detection to work.");
         }
 
-        if (Errors.Any(e => !e.Ignore))
+        if (Errors.Count != 0)
         {
-            throw new SamlXmlException(Errors);
+            return new ReadError<TData>()
+            {
+                Data = data,
+                Errors = Errors,
+                XmlSource = RootNode ?? throw new NullReferenceException("RootNode shouldn't be null here")
+            };
         }
+
+        return data;
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Sustainsys AB. All rights reserved.
 // Licensed under the MIT license. See LICENSE in the project root for license information.
 
+using Sustainsys.Saml2.Saml;
 using Sustainsys.Saml2.Samlp;
 using Sustainsys.Saml2.Serialization;
 using Sustainsys.Saml2.Tests.Helpers;
@@ -15,11 +16,11 @@ partial class SamlXmlReaderTests
     [Fact]
     public void ReadResponse_MinimalErrorRequester()
     {
-        var source = GetXmlTraverser();
+        var source = GetXmlElement();
 
         var subject = new SamlXmlReader();
 
-        var actual = subject.ReadResponse(source);
+        var actual = subject.ReadResponse(source, TrustLevel.None);
 
         var expected = new Response()
         {
@@ -46,9 +47,9 @@ partial class SamlXmlReaderTests
     [InlineData("./samlp:Status/samlp:StatusCode/@Value", ErrorReason.MissingAttribute)]
     public void ReadResponse_MissingMandatory(string removeXPath, ErrorReason expectedError)
     {
-        var source = GetXmlTraverser(nameof(ReadResponse_MinimalErrorRequester));
+        var source = GetXmlElement(nameof(ReadResponse_MinimalErrorRequester));
 
-        var deleteNode = source.CurrentNode!.SelectSingleNode(removeXPath, source.CurrentNode.GetNsMgr());
+        var deleteNode = source.SelectSingleNode(removeXPath, source.GetNsMgr());
 
         if (deleteNode is XmlAttribute attribute)
         {
@@ -61,7 +62,7 @@ partial class SamlXmlReaderTests
 
         var subject = new SamlXmlReader();
 
-        subject.Invoking(s => s.ReadResponse(source))
+        subject.Invoking(s => s.ReadResponse(source, TrustLevel.None))
             .Should().Throw<SamlXmlException>()
             .WithErrors(expectedError);
     }
@@ -71,13 +72,13 @@ partial class SamlXmlReaderTests
     [Fact]
     public void ReadResponse_CanReadCompleteResponse()
     {
-        var source = GetXmlTraverser();
-        ((XmlElement)source.CurrentNode!).Sign(
-            TestData.Certificate, source.CurrentNode![Constants.Elements.Issuer, Constants.Namespaces.SamlUri]!);
+        var source = GetXmlElement();
+        source.Sign(
+            TestData.Certificate, source[Constants.Elements.Issuer, Constants.Namespaces.SamlUri]!);
 
         var subject = new SamlXmlReader();
 
-        var actual = subject.ReadResponse(source);
+        var actual = subject.ReadResponse(source, TrustLevel.None);
 
         var expected = new Response
         {
@@ -156,20 +157,18 @@ partial class SamlXmlReaderTests
         // Profiles 4.1.4.2: If the <Response> message is signed or if an enclosed assertion is
         // encrypted, then the <Issuer> element MUST be present.
 
-        var source = GetXmlTraverser(nameof(ReadResponse_MinimalErrorRequester));
+        var source = GetXmlElement(nameof(ReadResponse_MinimalErrorRequester));
 
-        var documentElement = (XmlElement)source.CurrentNode!;
-
-        documentElement.Sign(TestData.Certificate);
+        source.Sign(TestData.Certificate);
 
         // We don't have any helper method to insert the signature first, just move the node.
-        var signatureNode = documentElement["Signature", SignedXml.XmlDsigNamespaceUrl]!;
-        documentElement.RemoveChild(signatureNode);
-        documentElement.InsertBefore(signatureNode, documentElement.FirstChild!);
+        var signatureNode = source["Signature", SignedXml.XmlDsigNamespaceUrl]!;
+        source.RemoveChild(signatureNode);
+        source.InsertBefore(signatureNode, source.FirstChild!);
 
         var subject = new SamlXmlReader();
 
-        subject.Invoking(s => s.ReadResponse(source))
+        subject.Invoking(s => s.ReadResponse(source, TrustLevel.None))
             .Should().Throw<SamlXmlException>()
             .WithErrors(ErrorReason.MissingElement);
     }

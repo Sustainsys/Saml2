@@ -24,13 +24,6 @@ public partial class SamlXmlReader : ISamlXmlReader
     public virtual Func<string, Saml2Entity>? EntityResolver { get; set; }
 
     /// <summary>
-    /// Helper method that calls ThrowOnErrors. To supress errors and prevent 
-    /// throwing, this is the last chance method to override.
-    /// </summary>
-    protected virtual void ThrowOnErrors(XmlTraverser source)
-        => source.ThrowOnErrors();
-
-    /// <summary>
     /// Default factory for read types is just to new it up. Override this method
     /// to create a derived/specialized type instead.
     /// </summary>
@@ -71,30 +64,5 @@ public partial class SamlXmlReader : ISamlXmlReader
         }
 
         return (trustedSigningKeys, allowedAlgorithms);
-    }
-
-    /// <summary>
-    /// Call the supplied error inspector callback if there are errors.
-    /// </summary>
-    /// <typeparam name="TData">Type of data being handled</typeparam>
-    /// <param name="errorInspector">Error inspector callback</param>
-    /// <param name="data">The data</param>
-    /// <param name="source">Source xml</param>
-    protected static void CallErrorInspector<TData>(
-        Action<ReadErrorInspectorContext<TData>>? errorInspector,
-        TData data,
-        XmlTraverser source)
-    {
-        if (errorInspector != null && source.Errors.Count != 0)
-        {
-            var context = new ReadErrorInspectorContext<TData>()
-            {
-                Data = data,
-                Errors = source.Errors,
-                XmlSource = source.RootNode
-            };
-
-            errorInspector(context);
-        }
     }
 }
