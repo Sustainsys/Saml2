@@ -5,6 +5,7 @@ using Sustainsys.Saml2.Metadata;
 using Sustainsys.Saml2.Saml;
 using Sustainsys.Saml2.Samlp;
 using Sustainsys.Saml2.Xml;
+using System.Xml;
 
 namespace Sustainsys.Saml2.Serialization;
 
@@ -34,30 +35,16 @@ public interface ISamlXmlReader
     /// <summary>
     /// Read an Entity Descriptor
     /// </summary>
-    /// <param name="source">Xml Traverser to read from</param>
-    /// <param name="errorInspector">Callback that can inspect and alter errors before throwing</param>
+    /// <param name="xmlElement">Xml Element to read</param>
+    /// <param name="trustLevel">TrustLevel from binding</param>
     /// <returns>EntityDescriptor</returns>
-    EntityDescriptor ReadEntityDescriptor(
-        XmlTraverser source,
-        Action<ReadErrorInspectorContext<EntityDescriptor>>? errorInspector = null);
+    ReadResult<EntityDescriptor> ReadEntityDescriptor(XmlElement xmlElement, TrustLevel trustLevel);
 
     /// <summary>
     /// Read a Saml response
     /// </summary>
-    /// <param name="source">Xml Traverser to read from</param>
-    /// <param name="errorInspector">Callback that can inspect and alter errors before throwing</param>
+    /// <param name="xmlElement">Xml Element to read</param>
+    /// <param name="trustLevel">TrustLevel from transport</param>
     /// <returns>SamlResponse</returns>
-    Response ReadResponse(
-        XmlTraverser source,
-        Action<ReadErrorInspectorContext<Response>>? errorInspector = null);
-
-    /// <summary>
-    /// Read an <see cref="Assertion"/>
-    /// </summary>
-    /// <param name="source">Xml Traverser to read from</param>
-    /// <param name="errorInspector">Callback that can inspect and alter errors before throwing</param>
-    /// <returns><see cref="Assertion"/></returns>
-    Assertion ReadAssertion(
-        XmlTraverser source,
-        Action<ReadErrorInspectorContext<Assertion>>? errorInspector = null);
+    ReadResult<Response> ReadResponse(XmlElement xmlElement, TrustLevel trustLevel);
 }

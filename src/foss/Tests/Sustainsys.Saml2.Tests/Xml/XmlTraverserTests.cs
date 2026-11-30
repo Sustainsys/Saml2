@@ -78,85 +78,15 @@ public class XmlTraverserTests
     }
 
     [Fact]
-    public void ThrowsOnError()
-    {
-        var subject = GetXmlTraverser();
-
-        subject.EnsureName("root", "whatever");
-
-        subject.IgnoreChildren();
-        subject.MoveNext(true);
-
-        subject.Invoking(s => s.ThrowOnErrors())
-            .Should().Throw<SamlXmlException>()
-            .Which.Errors.Single().Reason
-            .Should().Be(ErrorReason.UnexpectedNamespace);
-    }
-
-    [Fact]
-    public void ThrowsOnMultipleErrors()
-    {
-        var subject = GetXmlTraverser();
-
-        subject.EnsureName("something", "whatever");
-
-        subject.MoveNext(true);
-
-        // 3 errors: local name, namespace and children not processed.
-
-        subject.Invoking(s => s.ThrowOnErrors())
-            .Should().Throw<SamlXmlException>()
-            .Which.Errors.Count().Should().Be(3);
-    }
-
-    [Fact]
-    public void ThrowOnErrors_OnlyAllowedOnRoot()
+    public void EnsureDone_FailsOnNonRoot()
     {
         var xml = "<r><a/></r>";
 
         var subject = GetXmlTraverser(xml).GetChildren();
 
-        subject.Invoking(s => s.ThrowOnErrors())
+        subject.Invoking(s => s.EnsureDone())
             .Should().Throw<InvalidOperationException>()
             .WithMessage("*root traverser*");
-    }
-
-    [Fact]
-    public void IgnoreSupressedError()
-    {
-        var subject = GetXmlTraverser();
-
-        subject.EnsureName("something", "whatever");
-
-        subject.MoveNext(true);
-
-        foreach (var error in subject.Errors)
-        {
-            error.Ignore = true;
-        }
-
-        subject.Invoking(s => s.ThrowOnErrors())
-            .Should().NotThrow();
-    }
-
-    [Fact]
-    public void HandlesMixedSupression()
-    {
-        var subject = GetXmlTraverser();
-
-        subject.EnsureName("something", "whatever");
-
-        subject.IgnoreChildren();
-        subject.MoveNext(true);
-
-        subject.Errors.Single(e => e.Reason == ErrorReason.UnexpectedLocalName).Ignore = true;
-
-        subject.Invoking(s => s.ThrowOnErrors())
-            .Should().Throw<SamlXmlException>()
-            // Message should only contain the non-ignored message.
-            .WithMessage("Unexpected namespace \"urn:r\" for local name \"root\", expected \"whatever\".")
-            // But the collection should contain everything.
-            .Which.Errors.Count().Should().Be(2);
     }
 
     private enum GetEnumAttributeEnum
@@ -574,13 +504,13 @@ public class XmlTraverserTests
     }
 
     [Fact]
-    public void ThrowOnErrors_DetectIfNotMovedOffRoot()
+    public void EnsureDone_DetectIfNotMovedOffRoot()
     {
         var xml = "<r/>";
 
         var subject = GetXmlTraverser(xml);
 
-        subject.Invoking(s => s.ThrowOnErrors())
+        subject.Invoking(s => s.EnsureDone())
             .Should().Throw<InvalidOperationException>()
             .WithMessage("*move*root element*");
     }
@@ -611,7 +541,7 @@ public class XmlTraverserTests
 
         subject.MoveNext(true);
 
-        subject.Invoking(s => s.ThrowOnErrors())
-            .Should().NotThrow();
+        subject.EnsureDone();
+        subject.Errors.Should().BeEmpty();
     }
 }

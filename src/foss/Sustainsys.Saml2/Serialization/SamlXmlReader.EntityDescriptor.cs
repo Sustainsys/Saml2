@@ -2,7 +2,9 @@
 // Licensed under the MIT license. See LICENSE in the project root for license information.
 
 using Sustainsys.Saml2.Metadata;
+using Sustainsys.Saml2.Saml;
 using Sustainsys.Saml2.Xml;
+using System.Xml;
 using static Sustainsys.Saml2.Constants;
 
 namespace Sustainsys.Saml2.Serialization;
@@ -10,10 +12,10 @@ namespace Sustainsys.Saml2.Serialization;
 partial class SamlXmlReader
 {
     /// <inheritdoc/>
-    public EntityDescriptor ReadEntityDescriptor(
-        XmlTraverser source,
-        Action<ReadErrorInspectorContext<EntityDescriptor>>? errorInspector = null)
+    public ReadResult<EntityDescriptor> ReadEntityDescriptor(XmlElement xmlElement, TrustLevel trustLevel)
     {
+        var source = new XmlTraverser(xmlElement, trustLevel);
+
         EntityDescriptor entityDescriptor = default!;
 
         if (source.EnsureName(Elements.EntityDescriptor, Namespaces.MetadataUri))
@@ -23,11 +25,7 @@ partial class SamlXmlReader
 
         source.MoveNext(true);
 
-        CallErrorInspector(errorInspector, entityDescriptor, source);
-
-        ThrowOnErrors(source);
-
-        return entityDescriptor;
+        return ReadResult<EntityDescriptor>.Create(entityDescriptor, source);
     }
 
     /// <summary>

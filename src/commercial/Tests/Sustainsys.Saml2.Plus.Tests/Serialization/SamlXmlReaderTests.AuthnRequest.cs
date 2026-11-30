@@ -2,6 +2,7 @@
 // Any usage requires a valid license agreement with Sustainsys AB.
 
 using FluentAssertions;
+using Sustainsys.Saml2.Saml;
 using Sustainsys.Saml2.Samlp;
 using Sustainsys.Saml2.Serialization;
 using Sustainsys.Saml2.Tests.Helpers;
@@ -15,11 +16,11 @@ partial class SamlXmlReaderPlusTests
     [Fact]
     public void ReadAuthnRequest_Mandatory()
     {
-        var source = GetXmlTraverser();
+        var source = GetXmlElement();
 
         var subject = new SamlXmlReaderPlus();
 
-        var actual = subject.ReadAuthnRequest(source);
+        var actual = subject.ReadAuthnRequest(source, TrustLevel.None);
 
         var expected = new AuthnRequest
         {
@@ -28,7 +29,7 @@ partial class SamlXmlReaderPlusTests
             Version = "2.0"
         };
 
-        actual.Should().BeEquivalentTo(expected);
+        actual.EnsureSuccess().Should().BeEquivalentTo(expected);
     }
 
     // Test that an AuthnRequest with optional content present can be read. Start with the most common,
@@ -36,13 +37,13 @@ partial class SamlXmlReaderPlusTests
     [Fact]
     public void ReadAuthnRequest_CanReadOptional()
     {
-        var source = GetXmlTraverser();
-        ((XmlElement)source.CurrentNode!).Sign(
-            TestData.Certificate, source.CurrentNode![Constants.Elements.Issuer, Constants.Namespaces.SamlUri]!);
+        var source = GetXmlElement();
+        source.Sign(
+            TestData.Certificate, source[Constants.Elements.Issuer, Constants.Namespaces.SamlUri]!);
 
         var subject = new SamlXmlReaderPlus();
 
-        var actual = subject.ReadAuthnRequest(source);
+        var actual = subject.ReadAuthnRequest(source, TrustLevel.None);
 
         var expected = new AuthnRequest
         {
@@ -107,52 +108,19 @@ partial class SamlXmlReaderPlusTests
             ProviderName = "test"
         };
 
-        actual.Should().BeEquivalentTo(expected);
-    }
-
-    [Fact]
-    public void ReadAuthnRequest_ErrorCallback()
-    {
-        var source = GetXmlTraverser(nameof(ReadAuthnRequest_Error));
-
-        var subject = new SamlXmlReaderPlus();
-
-        var errorInspectorCalled = false;
-
-        void errorInspector(ReadErrorInspectorContext<AuthnRequest> context)
-        {
-            context.Data.Id.Should().Be("x123");
-
-            var xmlSourceElement = context.XmlSource as XmlElement;
-            xmlSourceElement.Should().NotBeNull();
-            xmlSourceElement!.GetAttribute("ID").Should().Be("x123");
-
-            context.Errors.Count.Should().Be(1);
-            var error = context.Errors.Single();
-            error.Node.Should().BeSameAs(context.XmlSource);
-            error.LocalName.Should().Be("Version");
-            error.Reason.Should().Be(ErrorReason.MissingAttribute);
-            error.Ignore.Should().BeFalse();
-
-            error.Ignore = true;
-
-            errorInspectorCalled = true;
-        }
-
-        subject.ReadAuthnRequest(source, errorInspector);
-
-        errorInspectorCalled.Should().BeTrue();
+        actual.EnsureSuccess().Should().BeEquivalentTo(expected);
     }
 
     [Fact]
     public void ReadAuthnRequest_Error()
     {
-        var source = GetXmlTraverser();
+        var source = GetXmlElement();
 
         var subject = new SamlXmlReaderPlus();
 
-        subject.Invoking(s => s.ReadAuthnRequest(source))
-            .Should().Throw<SamlXmlException>()
-            .WithMessage("*Version*not found*");
+        subject.ReadAuthnRequest(source, TrustLevel.None)
+            .EnsureFailure()
+            .WithLocalName("Version")
+            .WithErrors(ErrorReason.MissingAttribute);
     }
 }

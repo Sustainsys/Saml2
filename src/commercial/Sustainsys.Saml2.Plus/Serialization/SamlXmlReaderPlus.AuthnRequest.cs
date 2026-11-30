@@ -1,8 +1,10 @@
 ﻿// Copyright (c) Sustainsys AB. All rights reserved.
 // Any usage requires a valid license agreement with Sustainsys AB.
 
+using Sustainsys.Saml2.Saml;
 using Sustainsys.Saml2.Samlp;
 using Sustainsys.Saml2.Xml;
+using System.Xml;
 using static Sustainsys.Saml2.Constants;
 
 namespace Sustainsys.Saml2.Serialization;
@@ -10,10 +12,10 @@ namespace Sustainsys.Saml2.Serialization;
 public partial class SamlXmlReaderPlus
 {
     /// <inheritdoc/>
-    public AuthnRequest ReadAuthnRequest(
-        XmlTraverser source,
-        Action<ReadErrorInspectorContext<AuthnRequest>>? errorInspector = null)
+    public ReadResult<AuthnRequest> ReadAuthnRequest(XmlElement xmlElement, TrustLevel trustLevel)
     {
+        XmlTraverser source = new(xmlElement, trustLevel);
+
         AuthnRequest authnRequest = default!;
 
         if (source.EnsureName(Elements.AuthnRequest, Namespaces.SamlpUri))
@@ -22,11 +24,7 @@ public partial class SamlXmlReaderPlus
             source.MoveNext(true);
         }
 
-        CallErrorInspector(errorInspector, authnRequest, source);
-
-        source.ThrowOnErrors();
-
-        return authnRequest;
+        return ReadResult<AuthnRequest>.Create(authnRequest, source);
     }
 
     /// <summary>
