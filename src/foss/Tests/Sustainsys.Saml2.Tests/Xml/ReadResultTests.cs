@@ -15,15 +15,19 @@ public class ReadResultTests
     [Fact]
     public void IgnoreSupressedError()
     {
-        List<Error> errors =
-            [
-                new(ErrorReason.ConversionFailed, null, null, "foo"),
-                new(ErrorReason.EmptyElement, null, null, "bar")
-            ];
+        XmlDocument xmlDocument = new();
+        xmlDocument.LoadXml("<xml xmlns=\"urn:bar\"/>");
+
+        var source = XmlHelpers.GetXmlTraverser(xmlDocument.DocumentElement!);
+
+        source.EnsureName("something", "https://sustainsys.com");
+
+        source.MoveNext(true);
 
         object data = new();
 
-        var subject = new ReadError<object>(data, errors, default!);
+        var subject = ReadResult<object>.Create(data, source)
+            .EnsureFailure();
 
         subject.Errors[0].Ignore = true;
 

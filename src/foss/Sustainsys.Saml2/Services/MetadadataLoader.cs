@@ -78,7 +78,7 @@ public class MetadataLoader(ISamlXmlReader samlXmlReader) : IMetadadataLoader
         return samlXmlReader.ReadEntityDescriptor(xmlDoc.DocumentElement, trustLevel) switch
         {
             ReadError<EntityDescriptor> e => throw new SamlXmlException(e.Errors),
-            EntityDescriptor ed => ed
+            ReadSuccess<EntityDescriptor> ed => ed.Data
         };
     }
 }

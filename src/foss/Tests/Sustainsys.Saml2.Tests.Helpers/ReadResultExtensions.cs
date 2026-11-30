@@ -12,12 +12,12 @@ namespace Sustainsys.Saml2.Tests.Helpers;
 
 public static class ReadResultExtensions
 {
-    extension<T> (ReadResult<T> result)
+    extension<T>(ReadResult<T> result)
     {
         public T EnsureSuccess() =>
             result switch
             {
-                T t => t,
+                ReadSuccess<T> s => s.Data,
                 ReadError<T> e => throw new AssertionFailedException("Expected ReadResult<T> to be success, but found ReadError<T> " +
                     string.Join(", ", e.Errors.Select(err => err.Message))),
                 _ => throw new InvalidOperationException()
@@ -31,7 +31,7 @@ public static class ReadResultExtensions
             };
     }
 
-    extension<T> (ReadError<T> error)
+    extension<T>(ReadError<T> error)
     {
         public ReadError<T> WithErrors(params ErrorReason[] expected)
         {

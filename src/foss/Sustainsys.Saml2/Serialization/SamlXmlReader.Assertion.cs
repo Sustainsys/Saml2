@@ -23,7 +23,7 @@ public partial class SamlXmlReader
             source.MoveNext(true);
         }
 
-        return source.CreateResult(assertion);
+        return ReadResult<Assertion>.Create(assertion, source);
     }
 
     /// <summary>

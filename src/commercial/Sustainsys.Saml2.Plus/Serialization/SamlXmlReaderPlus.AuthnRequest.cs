@@ -24,7 +24,7 @@ public partial class SamlXmlReaderPlus
             source.MoveNext(true);
         }
 
-        return source.CreateResult(authnRequest);
+        return ReadResult<AuthnRequest>.Create(authnRequest, source);
     }
 
     /// <summary>

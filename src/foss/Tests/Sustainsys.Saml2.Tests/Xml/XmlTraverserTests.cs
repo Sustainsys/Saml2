@@ -78,51 +78,17 @@ public class XmlTraverserTests
     }
 
     [Fact]
-    public void ReturnsErrors()
-    {
-        var subject = GetXmlTraverser();
-
-        subject.EnsureName("root", "whatever");
-
-        subject.IgnoreChildren();
-        subject.MoveNext(true);
-
-        var actual = subject.CreateResult(new object()).Value as ReadError<object>;
-
-        actual.Should().NotBeNull();
-        actual.Errors.Single().Reason
-            .Should().Be(ErrorReason.UnexpectedNamespace);
-    }
-
-    [Fact]
-    public void ThrowsOnMultipleErrors()
-    {
-        var subject = GetXmlTraverser();
-
-        subject.EnsureName("something", "whatever");
-
-        subject.MoveNext(true);
-
-        // 3 errors: local name, namespace and children not processed.
-
-        var actual = subject.CreateResult(new object()).Value as ReadError<object>;
-
-        actual.Should().NotBeNull();
-        actual.Errors.Count.Should().Be(3);
-    }
-
-    [Fact]
-    public void CreateResult_OnlyAllowedOnRoot()
+    public void EnsureDone_FailsOnNonRoot()
     {
         var xml = "<r><a/></r>";
 
         var subject = GetXmlTraverser(xml).GetChildren();
 
-        subject.Invoking(s => s.CreateResult(new object()))
+        subject.Invoking(s => s.EnsureDone())
             .Should().Throw<InvalidOperationException>()
             .WithMessage("*root traverser*");
     }
-    
+
     private enum GetEnumAttributeEnum
     {
         Def = 42
@@ -538,13 +504,13 @@ public class XmlTraverserTests
     }
 
     [Fact]
-    public void ThrowOnErrors_DetectIfNotMovedOffRoot()
+    public void EnsureDone_DetectIfNotMovedOffRoot()
     {
         var xml = "<r/>";
 
         var subject = GetXmlTraverser(xml);
 
-        subject.Invoking(s => s.CreateResult(new object()))
+        subject.Invoking(s => s.EnsureDone())
             .Should().Throw<InvalidOperationException>()
             .WithMessage("*move*root element*");
     }
@@ -575,10 +541,7 @@ public class XmlTraverserTests
 
         subject.MoveNext(true);
 
-        var result = new object();
-
-        subject.CreateResult(result)
-            .EnsureSuccess()
-            .Should().BeSameAs(result);
+        subject.EnsureDone();
+        subject.Errors.Should().BeEmpty();
     }
 }

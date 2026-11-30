@@ -94,9 +94,9 @@ public class XmlTraverser
     }
 
     /// <summary>
-    /// Creates a <see cref="ReadResult{TData}"/> after ensuring that traversion is complete.
+    /// Ensures that it's done and safe to create a result.
     /// </summary>
-    public ReadResult<TData> CreateResult<TData>(TData data)
+    public void EnsureDone()
     {
         if (parent != null)
         {
@@ -108,12 +108,10 @@ public class XmlTraverser
             throw new InvalidOperationException("Before completing the traversal, call MoveNext to move past the root element. The root element must also be marked as completely processed for the child processing detection to work.");
         }
 
-        if (Errors.Count != 0)
+        if (RootNode == null)
         {
-            return new ReadError<TData>(data, Errors, RootNode ?? throw new NullReferenceException("RootNode shouldn't be null here"));
+            throw new NullReferenceException("RootNode shouldn't be null here");
         }
-
-        return data;
     }
 
     /// <summary>

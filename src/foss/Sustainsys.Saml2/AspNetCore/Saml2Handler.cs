@@ -142,7 +142,7 @@ public class Saml2Handler(
         Response response = result switch
         {
             ReadError<Response> readError => throw new SamlXmlException(readError.Errors),
-            Response r => r
+            ReadSuccess<Response> r => r.Data
         };
 
         var validator = GetRequiredService<IValidator<Response, ResponseValidationParameters>>();

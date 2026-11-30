@@ -4,6 +4,7 @@
 using Sustainsys.Saml2.Saml;
 using Sustainsys.Saml2.Xml;
 using System.Collections.ObjectModel;
+using System.Runtime.InteropServices.ComTypes;
 using System.Security.Cryptography.Xml;
 using static Sustainsys.Saml2.Constants;
 

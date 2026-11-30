@@ -25,7 +25,7 @@ partial class SamlXmlReader
 
         source.MoveNext(true);
 
-        return source.CreateResult(entityDescriptor);
+        return ReadResult<EntityDescriptor>.Create(entityDescriptor, source);
     }
 
     /// <summary>

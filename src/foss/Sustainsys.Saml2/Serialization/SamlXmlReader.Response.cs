@@ -25,7 +25,7 @@ partial class SamlXmlReader
 
         source.MoveNext(true);
 
-        return source.CreateResult(response);
+        return ReadResult<Response>.Create(response, source);
     }
 
     /// <summary>
