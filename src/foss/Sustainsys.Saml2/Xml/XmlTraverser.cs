@@ -110,12 +110,7 @@ public class XmlTraverser
 
         if (Errors.Count != 0)
         {
-            return new ReadError<TData>()
-            {
-                Data = data,
-                Errors = Errors,
-                XmlSource = RootNode ?? throw new NullReferenceException("RootNode shouldn't be null here")
-            };
+            return new ReadError<TData>(data, Errors, RootNode ?? throw new NullReferenceException("RootNode shouldn't be null here"));
         }
 
         return data;

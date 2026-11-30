@@ -29,7 +29,7 @@ partial class SamlXmlReaderPlusTests
             Version = "2.0"
         };
 
-        actual.Should().BeEquivalentTo(expected);
+        actual.EnsureSuccess().Should().BeEquivalentTo(expected);
     }
 
     // Test that an AuthnRequest with optional content present can be read. Start with the most common,
@@ -108,7 +108,7 @@ partial class SamlXmlReaderPlusTests
             ProviderName = "test"
         };
 
-        actual.Should().BeEquivalentTo(expected);
+        actual.EnsureSuccess().Should().BeEquivalentTo(expected);
     }
 
     [Fact]
@@ -118,8 +118,9 @@ partial class SamlXmlReaderPlusTests
 
         var subject = new SamlXmlReaderPlus();
 
-        subject.Invoking(s => s.ReadAuthnRequest(source, TrustLevel.None))
-            .Should().Throw<SamlXmlException>()
-            .WithMessage("*Version*not found*");
+        subject.ReadAuthnRequest(source, TrustLevel.None)
+            .EnsureFailure()
+            .WithLocalName("Version")
+            .WithErrors(ErrorReason.MissingAttribute);
     }
 }

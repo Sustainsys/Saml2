@@ -20,7 +20,8 @@ partial class SamlXmlReaderTests
 
         var subject = new SamlXmlReader();
 
-        var actual = subject.ReadResponse(source, TrustLevel.None);
+        var actual = subject.ReadResponse(source, TrustLevel.None)
+            .EnsureSuccess();
 
         var expected = new Response()
         {
@@ -62,8 +63,8 @@ partial class SamlXmlReaderTests
 
         var subject = new SamlXmlReader();
 
-        subject.Invoking(s => s.ReadResponse(source, TrustLevel.None))
-            .Should().Throw<SamlXmlException>()
+        subject.ReadResponse(source, TrustLevel.None)
+            .EnsureFailure()
             .WithErrors(expectedError);
     }
 
@@ -148,7 +149,7 @@ partial class SamlXmlReaderTests
             }
         };
 
-        actual.Should().BeEquivalentTo(expected);
+        actual.EnsureSuccess().Should().BeEquivalentTo(expected);
     }
 
     [Fact]
@@ -168,8 +169,8 @@ partial class SamlXmlReaderTests
 
         var subject = new SamlXmlReader();
 
-        subject.Invoking(s => s.ReadResponse(source, TrustLevel.None))
-            .Should().Throw<SamlXmlException>()
+        subject.ReadResponse(source, TrustLevel.None)
+            .EnsureFailure()
             .WithErrors(ErrorReason.MissingElement);
     }
 }

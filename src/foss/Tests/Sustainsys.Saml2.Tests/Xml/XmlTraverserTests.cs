@@ -108,7 +108,7 @@ public class XmlTraverserTests
         var actual = subject.CreateResult(new object()).Value as ReadError<object>;
 
         actual.Should().NotBeNull();
-        actual.Errors.Count().Should().Be(3);
+        actual.Errors.Count.Should().Be(3);
     }
 
     [Fact]
@@ -121,26 +121,6 @@ public class XmlTraverserTests
         subject.Invoking(s => s.CreateResult(new object()))
             .Should().Throw<InvalidOperationException>()
             .WithMessage("*root traverser*");
-    }
-
-    [Fact]
-    public void IgnoreSupressedError()
-    {
-        var subject = GetXmlTraverser();
-
-        subject.EnsureName("something", "whatever");
-
-        subject.MoveNext(true);
-
-        foreach (var error in subject.Errors)
-        {
-            error.Ignore = true;
-        }
-
-        object result = new();
-        var actual = subject.CreateResult(result);
-
-        actual.Value.Should().Be(result);
     }
     
     private enum GetEnumAttributeEnum
@@ -597,7 +577,8 @@ public class XmlTraverserTests
 
         var result = new object();
 
-        (subject.CreateResult(result) as object)
+        subject.CreateResult(result)
+            .EnsureSuccess()
             .Should().BeSameAs(result);
     }
 }

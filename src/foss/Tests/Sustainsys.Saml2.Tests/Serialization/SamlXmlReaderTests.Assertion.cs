@@ -18,7 +18,7 @@ public partial class SamlXmlReaderTests
 
         var subject = new SamlXmlReader();
 
-        var actual = subject.ReadAssertion(source);
+        var actual = subject.ReadAssertion(source).EnsureSuccess();
 
         var expected = new Assertion
         {
@@ -54,8 +54,8 @@ public partial class SamlXmlReaderTests
 
         var subject = new SamlXmlReader();
 
-        subject.Invoking(s => s.ReadAssertion(source))
-            .Should().Throw<SamlXmlException>()
+        subject.ReadAssertion(source)
+            .EnsureFailure()
             .WithErrors(expectedError);
     }
 

@@ -18,7 +18,7 @@ public class FakeDataProtectionProvider : IDataProtectionProvider
 
         public byte[] Unprotect(byte[] protectedData)
         {
-            if (!protectedData[..4].SequenceEqual(prefix))
+            if (!protectedData.AsSpan()[..4].SequenceEqual(prefix))
             {
                 throw new InvalidOperationException("Not fake data protected");
             }

@@ -33,7 +33,7 @@ public partial class SamlXmlReaderTests
             }
         };
 
-        actual.Should().BeEquivalentTo(expected);
+        actual.EnsureSuccess().Should().BeEquivalentTo(expected);
     }
 
     [Fact]
@@ -41,8 +41,8 @@ public partial class SamlXmlReaderTests
     {
         var xmlElement = GetXmlElement();
 
-        new SamlXmlReader().Invoking(s => s.ReadEntityDescriptor(xmlElement, TrustLevel.None))
-            .Should().Throw<SamlXmlException>()
+        new SamlXmlReader().ReadEntityDescriptor(xmlElement, TrustLevel.None)
+            .EnsureFailure()
             .WithErrors(ErrorReason.MissingAttribute);
     }
 
@@ -51,8 +51,8 @@ public partial class SamlXmlReaderTests
     {
         var xmlElement = GetXmlElement();
 
-        new SamlXmlReader().Invoking(s => s.ReadEntityDescriptor(xmlElement, TrustLevel.None))
-            .Should().Throw<SamlXmlException>()
+        new SamlXmlReader().ReadEntityDescriptor(xmlElement, TrustLevel.None)
+            .EnsureFailure()
             .WithErrors(ErrorReason.UnexpectedNamespace);
     }
 
@@ -61,10 +61,10 @@ public partial class SamlXmlReaderTests
     {
         var xmlElement = GetXmlElement();
 
-        new SamlXmlReader().Invoking(s => s.ReadEntityDescriptor(xmlElement, TrustLevel.None))
-            .Should().Throw<SamlXmlException>()
+        new SamlXmlReader().ReadEntityDescriptor(xmlElement, TrustLevel.None)
+            .EnsureFailure()
             .WithErrors(ErrorReason.UnexpectedLocalName)
-            .WithMessage("*name*EntityDescriptor*");
+            .WithLocalName("Incorrect");
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public partial class SamlXmlReaderTests
             }
         };
 
-        actual.Should().BeEquivalentTo(expected);
+        actual.EnsureSuccess().Should().BeEquivalentTo(expected);
     }
 
     [Fact]
@@ -97,8 +97,8 @@ public partial class SamlXmlReaderTests
     {
         var xmlElement = GetXmlElement();
 
-        new SamlXmlReader().Invoking(s => s.ReadEntityDescriptor(xmlElement, TrustLevel.None))
-            .Should().Throw<SamlXmlException>()
+        new SamlXmlReader().ReadEntityDescriptor(xmlElement, TrustLevel.None)
+            .EnsureFailure()
             .WithErrors(ErrorReason.MissingElement);
     }
 
@@ -133,13 +133,13 @@ public partial class SamlXmlReaderTests
     {
         var xmlElement = GetXmlElement();
 
-        var actual = new SamlXmlReader
+        new SamlXmlReader
         {
             TrustedSigningKeys = TestData.SingleSigningKey,
             AllowedAlgorithms = SignedXmlHelperTests.allowedHashes
         }
-            .Invoking(s => s.ReadEntityDescriptor(xmlElement, TrustLevel.None))
-            .Should().Throw<SamlXmlException>()
+            .ReadEntityDescriptor(xmlElement, TrustLevel.None)
+            .EnsureFailure()
             .WithErrors(ErrorReason.SignatureFailure);
     }
 
@@ -148,11 +148,11 @@ public partial class SamlXmlReaderTests
     {
         var xmlElement = GetXmlElement();
 
-        var actual = new SamlXmlReader()
-            .Invoking(s => s.ReadEntityDescriptor(xmlElement, TrustLevel.None))
-            .Should().Throw<SamlXmlException>()
+        new SamlXmlReader()
+            .ReadEntityDescriptor(xmlElement, TrustLevel.None)
+            .EnsureFailure()
             .WithErrors(ErrorReason.UnexpectedLocalName, ErrorReason.UnexpectedNamespace)
-            .WithMessage("Unexpected*metadata*");
+            .WithLocalName("xml");
     }
 
     [Fact]
@@ -191,8 +191,8 @@ public partial class SamlXmlReaderTests
         var xmlElement = GetXmlElement();
 
         new SamlXmlReader()
-            .Invoking(s => s.ReadEntityDescriptor(xmlElement, TrustLevel.None))
-            .Should().Throw<SamlXmlException>()
+            .ReadEntityDescriptor(xmlElement, TrustLevel.None)
+            .EnsureFailure()
             .WithErrors(ErrorReason.UnexpectedNamespace);
     }
 }
