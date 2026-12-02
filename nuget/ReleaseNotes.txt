@@ -1,3 +1,6 @@
+Version 2.11.3
+* Handle LogoutRequests without SessionIndex
+
 Version 2.11.2
 * Dependency Fix: Drop incorrect System.Drawing reference
 
