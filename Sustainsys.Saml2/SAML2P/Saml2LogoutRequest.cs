@@ -105,8 +105,11 @@ namespace Sustainsys.Saml2.Saml2P
             x.Add(base.ToXNodes());
             x.Add(NameId.ToXElement());
 
-            x.Add(new XElement(Saml2Namespaces.Saml2P + "SessionIndex",
-                SessionIndex));
+            if (SessionIndex != null)
+            {
+                x.Add(new XElement(Saml2Namespaces.Saml2P + "SessionIndex",
+                    SessionIndex));
+            }
 
             return x;
         }

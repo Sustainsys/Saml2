@@ -29,7 +29,7 @@ namespace Sustainsys.Saml2.WebSso
         /// <returns>CommandResult</returns>
         public CommandResult Run(HttpRequestData request, IOptions options)
         {
-            if(request == null)
+            if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
             }
@@ -116,7 +116,7 @@ namespace Sustainsys.Saml2.WebSso
             {
                 var issuer = unbindResult.Data["Issuer", Saml2Namespaces.Saml2Name]?.GetTrimmedTextIfNotNull();
 
-                if(issuer == null)
+                if (issuer == null)
                 {
                     throw new InvalidSignatureException("There is no Issuer element in the message, so there is no way to know what certificate to use to validate the signature.");
                 }
@@ -151,12 +151,12 @@ namespace Sustainsys.Saml2.WebSso
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Naming", "CA2204:Literals should be spelled correctly", MessageId = "DisableOutboundLogoutRequests")]
         public static CommandResult InitiateLogout(HttpRequestData request, Uri returnUrl, IOptions options, bool terminateLocalSession)
         {
-            if(request == null)
+            if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
             }
 
-            if(options == null)
+            if (options == null)
             {
                 throw new ArgumentNullException(nameof(options));
             }
@@ -180,7 +180,7 @@ namespace Sustainsys.Saml2.WebSso
                 + "\n  Idp configured to DisableOutboundLogoutRequests (should be false): " + idp?.DisableOutboundLogoutRequests);
 
             CommandResult commandResult;
-            if(idpEntityId != null 
+            if (idpEntityId != null
                 && knownIdp
                 && sessionIndexClaim != null
                 && idp.SingleLogoutServiceUrl != null
@@ -223,7 +223,7 @@ namespace Sustainsys.Saml2.WebSso
                 };
 
                 options.SPOptions.Logger.WriteInformation(
-                    "Federated logout not possible, redirecting to post-logout" 
+                    "Federated logout not possible, redirecting to post-logout"
                     + (terminateLocalSession ? " and clearing local session" : ""));
             }
 
@@ -252,7 +252,7 @@ namespace Sustainsys.Saml2.WebSso
 
             var idp = options.IdentityProviders[logoutRequest.Issuer];
 
-            if(options.SPOptions.SigningServiceCertificate == null)
+            if (options.SPOptions.SigningServiceCertificate == null)
             {
                 throw new ConfigurationErrorsException(string.Format(CultureInfo.InvariantCulture,
                     "Received a LogoutRequest from \"{0}\" but cannot reply because single logout responses " +
@@ -261,7 +261,7 @@ namespace Sustainsys.Saml2.WebSso
                     logoutRequest.Issuer.Id));
             }
 
-            if(idp.SingleLogoutServiceResponseUrl == null)
+            if (idp.SingleLogoutServiceResponseUrl == null)
             {
                 throw new InvalidOperationException(string.Format(CultureInfo.InvariantCulture,
                     "Received a LogoutRequest from \"{0}\" but cannot reply because on logout endpoint is " +
@@ -270,15 +270,32 @@ namespace Sustainsys.Saml2.WebSso
                     idp.EntityId.Id));
             }
 
-            var existingSessionId = request.User.FindFirst(Saml2ClaimTypes.SessionIndex)?.Value;
             var requestSessionId = logoutRequest.SessionIndex;
-            
-            if(existingSessionId != requestSessionId)
+            if (string.IsNullOrEmpty(requestSessionId))
             {
-                throw new InvalidOperationException(string.Format(CultureInfo.InvariantCulture,
-                    "Received a LogoutRequest from \"{0}\" for SessionIndex \"{1}\", but the current session " +
-                    "has SessionIndex \"{2}\".",
-                    idp.EntityId.Id, requestSessionId, existingSessionId));
+                var existingNameId = request.User.FindFirst(Saml2ClaimTypes.LogoutNameIdentifier).ToSaml2NameIdentifier();
+                var requestNameId = logoutRequest.NameId;
+
+                if (existingNameId.Format != requestNameId.Format ||
+                    existingNameId.Value != requestNameId.Value)
+                {
+                    throw new InvalidOperationException(string.Format(CultureInfo.InvariantCulture,
+                        "NameId in LogoutRequest doesn't match existing NameId: {0}-{1} {2}-{3}",
+                        requestNameId.Format, existingNameId.Format,
+                        requestNameId.Value, existingNameId.Value));
+                }
+            }
+            else
+            {
+                var existingSessionId = request.User.FindFirst(Saml2ClaimTypes.SessionIndex)?.Value;
+
+                if (existingSessionId != requestSessionId)
+                {
+                    throw new InvalidOperationException(string.Format(CultureInfo.InvariantCulture,
+                        "Received a LogoutRequest from \"{0}\" for SessionIndex \"{1}\", but the current session " +
+                        "has SessionIndex \"{2}\".",
+                        idp.EntityId.Id, requestSessionId, existingSessionId));
+                }
             }
 
             var response = new Saml2LogoutResponse(Saml2StatusCode.Success)
@@ -311,9 +328,10 @@ namespace Sustainsys.Saml2.WebSso
         {
             var logoutResponse = Saml2LogoutResponse.FromXml(unbindResult.Data);
             var notificationHandledTheStatus = options.Notifications.ProcessSingleLogoutResponseStatus(logoutResponse, storedRequestState);
-            if (!notificationHandledTheStatus) { 
+            if (!notificationHandledTheStatus)
+            {
                 var status = logoutResponse.Status;
-                if(status != Saml2StatusCode.Success)
+                if (status != Saml2StatusCode.Success)
                 {
                     throw new UnsuccessfulSamlOperationException(string.Format(CultureInfo.InvariantCulture,
                         "Idp returned status \"{0}\", indicating that the single logout failed. The local session has been successfully terminated.",

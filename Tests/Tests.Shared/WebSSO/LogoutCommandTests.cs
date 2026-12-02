@@ -699,6 +699,92 @@ namespace Sustainsys.Saml2.Tests.WebSso
         }
 
         [TestMethod]
+        public void LogoutCommand_Run_HandlesLogoutRequestWithoutSessionIndex()
+        {
+            var request = new Saml2LogoutRequest()
+            {
+                DestinationUrl = new Uri("http://sp.example.com/path/Saml2/logout"),
+                Issuer = new EntityId("https://idp.example.com"),
+                SigningCertificate = SignedXmlHelper.TestCert,
+                NameId = new Saml2NameIdentifier("NameId", new Uri("urn:SPIF")),
+                SigningAlgorithm = SignedXml.XmlDsigRSASHA256Url
+            };
+
+            var xml = XmlHelpers.XmlDocumentFromString(request.ToXml());
+            xml.Sign(SignedXmlHelper.TestCert);
+
+            var requestData = Convert.ToBase64String(Encoding.UTF8.GetBytes(xml.OuterXml));
+
+            var httpRequest = new HttpRequestData(
+                "POST",
+                new Uri("http://something"),
+                "/path",
+                new KeyValuePair<string, IEnumerable<string>>[]
+                {
+                    new KeyValuePair<string, IEnumerable<string>>("SAMLRequest", new[] { requestData })
+                },
+                null,
+                null);
+
+            httpRequest.User = new ClaimsPrincipal(
+                new ClaimsIdentity(new Claim[]
+                {
+                    new Claim(Saml2ClaimTypes.SessionIndex, "SessionID", null, "https://idp.example.com"),
+                    new Claim(Saml2ClaimTypes.LogoutNameIdentifier, ",,urn:SPIF,,NameId", null, "https://idp.example.com")
+                }, "Federation"));
+
+            var options = StubFactory.CreateOptions();
+            options.SPOptions.ServiceCertificates.Add(SignedXmlHelper.TestCert);
+
+            var actual = CommandFactory.GetCommand(CommandFactory.LogoutCommandName)
+                .Run(httpRequest, options);
+
+            actual.TerminateLocalSession.Should().BeTrue();
+        }
+
+        [TestMethod]
+        public void LogoutCommand_Run_RejectsLogoutRequestWithoutSessionIndexWrongNameId()
+        {
+            var request = new Saml2LogoutRequest()
+            {
+                DestinationUrl = new Uri("http://sp.example.com/path/Saml2/logout"),
+                Issuer = new EntityId("https://idp.example.com"),
+                SigningCertificate = SignedXmlHelper.TestCert,
+                NameId = new Saml2NameIdentifier("NameId"),
+                SigningAlgorithm = SignedXml.XmlDsigRSASHA256Url
+            };
+
+            var xml = XmlHelpers.XmlDocumentFromString(request.ToXml());
+            xml.Sign(SignedXmlHelper.TestCert);
+
+            var requestData = Convert.ToBase64String(Encoding.UTF8.GetBytes(xml.OuterXml));
+
+            var httpRequest = new HttpRequestData(
+                "POST",
+                new Uri("http://something"),
+                "/path",
+                new KeyValuePair<string, IEnumerable<string>>[]
+                {
+                    new KeyValuePair<string, IEnumerable<string>>("SAMLRequest", new[] { requestData })
+                },
+                null,
+                null);
+
+            httpRequest.User = new ClaimsPrincipal(
+                new ClaimsIdentity(new Claim[]
+                {
+                    new Claim(Saml2ClaimTypes.LogoutNameIdentifier, ",,,,AnotherNameId", null, "https://idp.example.com")
+                }, "Federation"));
+
+            var options = StubFactory.CreateOptions();
+            options.SPOptions.ServiceCertificates.Add(SignedXmlHelper.TestCert);
+
+            CommandFactory.GetCommand(CommandFactory.LogoutCommandName)
+                .Invoking(c => c.Run(httpRequest, options))
+                .Should().Throw<InvalidOperationException>().WithMessage("*NameID*");
+        }
+
+        [TestMethod]
         public void LogoutCommand_Run_ChecksSignatureAlgorithmStrength()
         {
             var request = new Saml2LogoutRequest()
