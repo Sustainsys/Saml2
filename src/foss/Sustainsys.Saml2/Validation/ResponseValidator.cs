@@ -29,6 +29,7 @@ public class ResponseValidator(IValidator<Assertion, AssertionValidationParamete
         ValidateIssuer(samlResponse, validationParameters);
         ValidateInResponseTo(samlResponse, validationParameters);
         ValidateAssertionContentsAllowedForStatus(samlResponse, validationParameters);
+        ValidateAssertionConsistency(samlResponse.Assertions, validationParameters.AssertionValidationParameters);
         ValidateAssertions(samlResponse.Assertions, validationParameters.AssertionValidationParameters);
 
         // Last, check status code. Someone may want to override it to do different
@@ -160,6 +161,32 @@ public class ResponseValidator(IValidator<Assertion, AssertionValidationParamete
         foreach (var assertion in assertions)
         {
             assertionValidator.Validate(assertion, validationParameters);
+        }
+    }
+
+    /// <summary>
+    /// Validate assertion consistency
+    /// </summary>
+    /// <param name="assertions">Assertions to validate</param>
+    /// <param name="validationParameters">Validation parameters</param>
+    protected virtual void ValidateAssertionConsistency(IEnumerable<Assertion> assertions,
+        AssertionValidationParameters validationParameters)
+    {
+        var issuers = assertions.Select(a => a.Issuer?.Value).Distinct().ToList();
+
+        if (issuers.Contains(null))
+        {
+            throw new ValidationException<Response>("One or more assertions are missing an issuer.");
+        }
+        if (issuers.Count > 1)
+        {
+            throw new ValidationException<Response>(
+                $"Multiple issuers found in assertions: {string.Join(", ", issuers)}");
+        }
+        if (issuers.Count == 1 && issuers[0] != validationParameters.ValidIssuer)
+        {
+            throw new ValidationException<Response>(
+                $"Assertion issuer {issuers[0]} does not match expected {validationParameters.ValidIssuer}");
         }
     }
 }
