@@ -174,19 +174,10 @@ public class ResponseValidator(IValidator<Assertion, AssertionValidationParamete
     {
         var issuers = assertions.Select(a => a.Issuer?.Value).Distinct().ToList();
 
-        if (issuers.Contains(null))
-        {
-            throw new ValidationException<Response>("One or more assertions are missing an issuer.");
-        }
         if (issuers.Count > 1)
         {
             throw new ValidationException<Response>(
                 $"Multiple issuers found in assertions: {string.Join(", ", issuers)}");
-        }
-        if (issuers.Count == 1 && issuers[0] != validationParameters.ValidIssuer)
-        {
-            throw new ValidationException<Response>(
-                $"Assertion issuer {issuers[0]} does not match expected {validationParameters.ValidIssuer}");
         }
     }
 }
