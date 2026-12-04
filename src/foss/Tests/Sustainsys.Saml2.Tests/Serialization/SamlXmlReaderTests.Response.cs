@@ -31,8 +31,12 @@ partial class SamlXmlReaderTests
             {
                 StatusCode = new()
                 {
-                    Value = Constants.StatusCodes.Requester
-                }
+                    Value = Constants.StatusCodes.Requester,
+                    SubStatusCode = new()
+                    {
+                        Value = Constants.StatusCodes.AuthnFailed
+                    }
+                },
             }
         };
 
@@ -172,5 +176,63 @@ partial class SamlXmlReaderTests
         subject.ReadResponse(source, TrustLevel.None)
             .EnsureFailure()
             .WithErrors(ErrorReason.MissingElement);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("status/Responder")]
+    public void ReadResponse_StatusCodeMissingOrRelativeValue_Fails(string value)
+    {
+        var source = GetXmlElement(nameof(ReadResponse_MinimalErrorRequester));
+        var statusCode = (XmlElement)source.SelectSingleNode("//samlp:StatusCode", source.GetNsMgr())!;
+        statusCode.SetAttribute("Value", value);
+
+        var subject = new SamlXmlReader();
+
+        subject.ReadResponse(source, TrustLevel.None)
+            .EnsureFailure()
+            .WithErrors(ErrorReason.NotAbsoluteUri);
+    }
+
+    [Fact]
+    public void ReadResponse_SingleStatusCode_ReadsValue()
+    {
+        var source = GetXmlElement(nameof(ReadResponse_MinimalErrorRequester));
+        var subStatusCode = source.SelectSingleNode(
+            "./samlp:Status/samlp:StatusCode/samlp:StatusCode", source.GetNsMgr());
+        subStatusCode!.ParentNode!.RemoveChild(subStatusCode);
+
+        var subject = new SamlXmlReader();
+
+        var actual = subject.ReadResponse(source, TrustLevel.None)
+            .EnsureSuccess();
+
+        var expected = new StatusCode
+        {
+            Value = Constants.StatusCodes.Requester
+        };
+
+        actual.Status.StatusCode.Should().BeEquivalentTo(expected);
+    }
+
+    [Fact]
+    public void ReadResponse_NestedStatusCode_WithSubStatusCode()
+    {
+        var source = GetXmlElement(nameof(ReadResponse_MinimalErrorRequester));
+        var subject = new SamlXmlReader();
+
+        var actual = subject.ReadResponse(source, TrustLevel.None)
+            .EnsureSuccess();
+
+        var expected = new StatusCode
+        {
+            Value = Constants.StatusCodes.Requester,
+            SubStatusCode = new()
+            {
+                Value = Constants.StatusCodes.AuthnFailed
+            }
+        };
+
+        actual.Status.StatusCode.Should().BeEquivalentTo(expected);
     }
 }
