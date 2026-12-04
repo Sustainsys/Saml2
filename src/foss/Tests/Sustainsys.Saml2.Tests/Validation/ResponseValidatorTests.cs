@@ -148,6 +148,7 @@ public class ResponseValidatorTests
                 "*status*Requester*"
             },
             { r => { r.Assertions.Clear(); }, "*assertion*missing*" },
+            { r => { var second = CreateResponse().Assertions[0]; second.Issuer = "https://other-idp"; r.Assertions.Add(second); }, "*Multiple issuers*https://other-idp*" },
             { r => { r.Status.StatusCode.Value = Constants.StatusCodes.Requester; }, "*assertions*not*expected*" },
             { r => { r.InResponseTo = null; }, "*InResponseTo*missing" },
             { r => { r.InResponseTo = "invalid"; }, "*InResponseTo*" }

@@ -29,6 +29,7 @@ public class ResponseValidator(IValidator<Assertion, AssertionValidationParamete
         ValidateIssuer(samlResponse, validationParameters);
         ValidateInResponseTo(samlResponse, validationParameters);
         ValidateAssertionContentsAllowedForStatus(samlResponse, validationParameters);
+        ValidateAssertionConsistency(samlResponse.Assertions, validationParameters.AssertionValidationParameters);
         ValidateAssertions(samlResponse.Assertions, validationParameters.AssertionValidationParameters);
 
         // Last, check status code. Someone may want to override it to do different
@@ -160,6 +161,23 @@ public class ResponseValidator(IValidator<Assertion, AssertionValidationParamete
         foreach (var assertion in assertions)
         {
             assertionValidator.Validate(assertion, validationParameters);
+        }
+    }
+
+    /// <summary>
+    /// Validate assertion consistency
+    /// </summary>
+    /// <param name="assertions">Assertions to validate</param>
+    /// <param name="validationParameters">Validation parameters</param>
+    protected virtual void ValidateAssertionConsistency(IEnumerable<Assertion> assertions,
+        AssertionValidationParameters validationParameters)
+    {
+        var issuers = assertions.Select(a => a.Issuer?.Value).Distinct().ToList();
+
+        if (issuers.Count > 1)
+        {
+            throw new ValidationException<Response>(
+                $"Multiple issuers found in assertions: {string.Join(", ", issuers)}");
         }
     }
 }
