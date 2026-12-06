@@ -19,8 +19,7 @@ public static class ReadResultExtensions
             {
                 ReadSuccess<T> s => s.Data,
                 ReadError<T> e => throw new AssertionFailedException("Expected ReadResult<T> to be success, but found ReadError<T> " +
-                    string.Join(", ", e.Errors.Select(err => err.Message))),
-                _ => throw new InvalidOperationException()
+                    string.Join(", ", e.Errors.Select(err => err.Message)))
             };
 
         public ReadError<T> EnsureFailure() =>

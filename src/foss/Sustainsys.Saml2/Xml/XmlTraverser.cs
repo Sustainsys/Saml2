@@ -23,7 +23,7 @@ public class XmlTraverser
     /// <summary>
     /// Errors encountered so far during the traversal.
     /// </summary>
-    public List<Error> Errors { get; }
+    public List<ReadError> Errors { get; }
 
     /// <summary>
     /// Trust level of the currently read data. Is set/updated when a signature
@@ -73,7 +73,7 @@ public class XmlTraverser
     /// </summary>
     /// <param name="parent">Parent node to process children for.</param>
     /// <param name="errors">Errors collection</param>
-    private XmlTraverser(XmlTraverser parent, List<Error> errors)
+    private XmlTraverser(XmlTraverser parent, List<ReadError> errors)
     {
         this.parent = parent;
         firstNode = parent.CurrentNode!.FirstChild;

@@ -15,7 +15,7 @@ namespace Sustainsys.Saml2.Validation;
 public class AssertionValidator(TimeProvider timeProvider) : IValidator<Assertion, AssertionValidationParameters>
 {
     /// <inheritdoc/>
-    public void Validate(
+    public IEnumerable<ValidationError> Validate(
         Assertion assertion,
         AssertionValidationParameters parameters)
     {
@@ -29,6 +29,8 @@ public class AssertionValidator(TimeProvider timeProvider) : IValidator<Assertio
         // Attributes: An AttributeStatement must have at least one Attribute (Core 2.7.3).
         // In our object model, we allow an empty list. The validation of empty AttributeStatements
         // is handled in the serializer.
+
+        return [];
     }
 
     /// <summary>

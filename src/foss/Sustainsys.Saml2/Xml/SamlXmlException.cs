@@ -10,11 +10,11 @@ namespace Sustainsys.Saml2.Xml;
 /// Ctor
 /// </remarks>
 /// <param name="errors">Error list</param>
-public class SamlXmlException(IEnumerable<Error> errors) :
+public class SamlXmlException(IEnumerable<ReadError> errors) :
     Exception(string.Join(" ", errors.Where(e => !e.Ignore).Select(e => e.Message)))
 {
     /// <summary>
     /// Errors encountered.
     /// </summary>
-    public IEnumerable<Error> Errors { get; } = errors;
+    public IEnumerable<ReadError> Errors { get; } = errors;
 }

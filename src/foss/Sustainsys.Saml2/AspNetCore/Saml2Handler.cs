@@ -158,7 +158,11 @@ public class Saml2Handler(
             },
         };
 
-        var validatedResponse = response.Validate(validator, validationParameters);
+        var validatedResponse = response.Validate([validator], validationParameters) switch
+        {
+            Valid<Response> v => v,
+            InValid<Response> iv => throw new InvalidOperationException(iv.Message)
+        };
 
         var validatedAssertion = validatedResponse.GetValid(r => r.Assertions.Single());
 

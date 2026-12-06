@@ -17,7 +17,7 @@ public class ReadError<TData>
     /// <summary>
     /// The errors found when reading.
     /// </summary>
-    public IReadOnlyList<Error> Errors { get; }
+    public IReadOnlyList<ReadError> Errors { get; }
 
     /// <summary>
     /// Ctor
@@ -41,7 +41,7 @@ public class ReadError<TData>
     /// is returned.
     /// </summary>
     /// <returns>ReadResult</returns>
-    public ReadResult<TData> ReValidate() =>
+    public ReadResult<TData> TryGetSuccess() =>
         Errors.All(e => e.Ignore) ? new ReadSuccess<TData>(this) : this;
 }
 

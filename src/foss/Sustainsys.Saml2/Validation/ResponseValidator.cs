@@ -17,7 +17,7 @@ public class ResponseValidator(IValidator<Assertion, AssertionValidationParamete
     : IValidator<Response, ResponseValidationParameters>
 {
     /// <inheritdoc/>
-    public void Validate(
+    public IEnumerable<ValidationError> Validate(
         Response samlResponse,
         ResponseValidationParameters validationParameters)
     {
@@ -35,6 +35,8 @@ public class ResponseValidator(IValidator<Assertion, AssertionValidationParamete
         // error handling if non-success status, but then all other validations should
         // have been run to make sure message contents are legal.
         ValidateStatusCode(samlResponse);
+
+        return [];
     }
 
     /// <summary> 

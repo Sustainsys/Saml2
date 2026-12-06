@@ -25,7 +25,7 @@ public enum ErrorReason
 
     /// <summary>
     /// Value conversion failed for the attribute. The string
-    /// representation is stored as <see cref="Error.StringValue"/>.
+    /// representation is stored as <see cref="ReadError.StringValue"/>.
     /// </summary>
     ConversionFailed = 4,
 

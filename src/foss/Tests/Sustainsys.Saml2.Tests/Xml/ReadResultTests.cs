@@ -31,13 +31,13 @@ public class ReadResultTests
 
         subject.Errors[0].Ignore = true;
 
-        var actual = subject.ReValidate();
+        var actual = subject.TryGetSuccess();
 
         actual.EnsureFailure();
 
         subject.Errors[1].Ignore = true;
 
-        actual = subject.ReValidate();
+        actual = subject.TryGetSuccess();
 
         actual.EnsureSuccess()
             .Should().BeSameAs(data);
