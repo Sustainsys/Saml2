@@ -1,11 +1,14 @@
 ﻿// Copyright (c) Sustainsys AB. All rights reserved.
 // Licensed under the MIT license. See LICENSE in the project root for license information.
 
+using Microsoft.AspNetCore.Mvc;
 using Sustainsys.Saml2.Common;
 using Sustainsys.Saml2.Saml;
 using System.Diagnostics;
 using System.Security.Cryptography.Xml;
+using System.Text;
 using System.Xml;
+using System.Xml.Linq;
 
 namespace Sustainsys.Saml2.Xml;
 
@@ -294,19 +297,70 @@ public class XmlTraverser
     /// <summary>
     /// Ensures that the contents of the current node is only text and returns the text.
     /// </summary>
-    /// <returns></returns>
+    /// <returns>Text contents of the current node</returns>
     public string GetTextContents()
     {
-        IgnoreChildren();
-        return CurrentNode!.InnerText;
+        var result = ReadTextContent();
+
+        if (IsXmlWhitespaceOnly(result))
+        {
+            AddError(
+                ErrorReason.UnsupportedNodeType,
+                $"Unexpected node type {CurrentNode!.NodeType} in element {CurrentNode!.LocalName}. Only text and CDATA nodes are allowed.");
+        }
+
+        return result;
     }
+
+    /// <summary>
+    /// Filter text content
+    /// </summary>
+    /// <returns>Text string</returns>
+    private string ReadTextContent()
+    {
+        var node = CurrentNode!;
+        IgnoreChildren();
+
+        var text = new StringBuilder();
+        foreach (XmlNode child in node.ChildNodes)
+        {
+            switch (child.NodeType)
+            {
+                case XmlNodeType.Text:
+                case XmlNodeType.CDATA:
+                case XmlNodeType.Whitespace:
+                case XmlNodeType.SignificantWhitespace:
+                    text.Append(child.InnerText);
+                    break;
+                default:
+                    AddError(
+                        ErrorReason.UnsupportedNodeType,
+                        $"Unexpected node type {child.NodeType} in element {node.LocalName}. Only text and CDATA nodes are allowed.");
+                    break;
+            }
+        }
+
+        return text.ToString();
+
+    }
+
+    /// <summary>
+    /// Determines whether the specified string is empty or consists only of XML whitespace
+    /// characters as defined by the XML specification: space (#x20), tab (#x9),
+    /// carriage return (#xD) and line feed (#xA)
+    /// </summary>
+    /// <param name="s">The string to inspect.</param>
+    /// <returns> If the string contains only XML whitespace characters; true, otherwise false.</returns>
+    private static bool IsXmlWhitespaceOnly(string s) =>
+      s.All(c => c is ' ' or '\t' or '\r' or '\n');
+
     /// <summary>
     /// Ensures that the contents of the current node is an absolute URI and returns the URI.
     /// </summary>
     /// <returns>URI as string</returns>
     public string GetAbsoluteUriContents()
     {
-        var value = GetTextContents();
+        var value = ReadTextContent();
 
         if (string.IsNullOrEmpty(value))
         {

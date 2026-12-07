@@ -215,6 +215,36 @@ public class XmlTraverserTests
         error.StringValue.Should().Be("1");
     }
 
+    [Theory]
+    [InlineData("<name>Kalle</name>", "Kalle")]
+    [InlineData("<name><![CDATA[a < b]]></name>", "a < b")]
+    [InlineData("<name>  Kalle  </name>", "  Kalle  ")]
+    [InlineData("<name>&#160;</name>", "\u00A0")]
+    public void GetTextContents_TextOnly_ReturnsTextWithoutErrors(string xml, string expected)
+    {
+        var subject = GetXmlTraverser(xml);
+
+        var result = subject.GetTextContents();
+
+        result.Should().Be(expected);
+        subject.Errors.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("<name><first>Kalle</first></name>")]
+    [InlineData("<name>Kalle <b>A</b></name>")]
+    [InlineData("<name/>")]
+    [InlineData("<name>   </name>")]
+    public void GetTextContents_NonTextContent_AddsUnsupportedNodeTypeError(string xml)
+    {
+        var subject = GetXmlTraverser(xml);
+
+        subject.GetTextContents();
+
+        subject.Errors.Should().NotBeEmpty();
+        subject.Errors[0].Reason.Should().Be(ErrorReason.UnsupportedNodeType);
+    }
+
     [Fact]
     public void GetBoolAttribute()
     {
