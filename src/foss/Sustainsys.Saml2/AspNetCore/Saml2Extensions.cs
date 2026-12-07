@@ -96,9 +96,8 @@ public static class Saml2Extensions
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IFrontChannelBinding, HttpPostBinding>());
 
-        services.TryAddTransient<
-            IValidator<Response, ResponseValidationParameters>, ResponseValidator>();
-        services.TryAddSingleton<IValidator<Assertion, AssertionValidationParameters>, AssertionValidator>();
+        services.TryAddTransient<IValidator<Response, ResponseValidationParameters>, ResponseValidator>();
+        services.TryAddTransient<IValidator<Assertion, AssertionValidationParameters>, AssertionValidator>();
         services.TryAddSingleton<IClaimsFactory, ClaimsFactory>();
 
         services.TryAddSingleton<IMetadadataLoader, MetadataLoader>();

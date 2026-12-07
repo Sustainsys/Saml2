@@ -161,7 +161,7 @@ public class Saml2Handler(
         var validatedResponse = response.Validate([validator], validationParameters) switch
         {
             Valid<Response> v => v,
-            InValid<Response> iv => throw new InvalidOperationException(iv.Message)
+            InValid<Response> iv => throw new SamlValidationException<Response>(iv.Message)
         };
 
         var validatedAssertion = validatedResponse.GetValid(r => r.Assertions.Single());
@@ -179,7 +179,7 @@ public class Saml2Handler(
     {
         if (string.IsNullOrEmpty(samlMessage.RelayState))
         {
-            throw new ValidationException<Saml2Message>("No RelayState found.");
+            throw new SamlValidationException<Saml2Message>("No RelayState found.");
         }
 
         var dotIndex = samlMessage.RelayState.IndexOf('.');
@@ -192,7 +192,7 @@ public class Saml2Handler(
 
         if (string.IsNullOrEmpty(cookieValue))
         {
-            throw new ValidationException<Saml2Message>($"The state cookie {cookieName} was not found.");
+            throw new SamlValidationException<Saml2Message>($"The state cookie {cookieName} was not found.");
         }
 
         try
@@ -206,7 +206,7 @@ public class Saml2Handler(
 
             if (idpEntityIdHash != hashedStoredIdpEntityId)
             {
-                throw new ValidationException<Saml2Message>(
+                throw new SamlValidationException<Saml2Message>(
                     $"Hash from RelayState {idpEntityIdHash} does not match {hashedStoredIdpEntityId} calculated from {idpEntityId}");
             }
 
@@ -214,7 +214,7 @@ public class Saml2Handler(
 
             if (storedRequestId != inResponseTo)
             {
-                throw new ValidationException<Saml2Message>(
+                throw new SamlValidationException<Saml2Message>(
                     $"RelayState InResponseTo {inResponseTo} doens't matched stored request Id {storedRequestId}");
             }
 

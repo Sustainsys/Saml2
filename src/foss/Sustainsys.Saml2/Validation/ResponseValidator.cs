@@ -16,6 +16,11 @@ namespace Sustainsys.Saml2.Validation;
 public class ResponseValidator(IValidator<Assertion, AssertionValidationParameters> assertionValidator)
     : IValidator<Response, ResponseValidationParameters>
 {
+    private readonly List<ValidationError> errors = [];
+
+    private void AddError(ValidationErrorCode errorCode, string message, object? data = null)
+        => errors.Add(new(errorCode, message, data));
+
     /// <inheritdoc/>
     public IEnumerable<ValidationError> Validate(
         Response samlResponse,
@@ -31,12 +36,9 @@ public class ResponseValidator(IValidator<Assertion, AssertionValidationParamete
         ValidateAssertionContentsAllowedForStatus(samlResponse, validationParameters);
         ValidateAssertions(samlResponse.Assertions, validationParameters.AssertionValidationParameters);
 
-        // Last, check status code. Someone may want to override it to do different
-        // error handling if non-success status, but then all other validations should
-        // have been run to make sure message contents are legal.
         ValidateStatusCode(samlResponse);
 
-        return [];
+        return errors;
     }
 
     /// <summary> 
@@ -44,15 +46,15 @@ public class ResponseValidator(IValidator<Assertion, AssertionValidationParamete
     /// </summary>
     /// <param name="samlResponse">Saml response</param>
     /// <param name="validationParameters">Validation parameters</param>
-    /// <exception cref="ValidationException{Response}">On validation failure</exception>
+    /// <exception cref="SamlValidationException{Response}">On validation failure</exception>
     protected virtual void ValidateDestination(
-     Response samlResponse,
-     ResponseValidationParameters validationParameters)
+        Response samlResponse,
+        ResponseValidationParameters validationParameters)
     {
         if (samlResponse.Destination != null &&
             samlResponse.Destination != validationParameters.ValidDestination)
         {
-            throw new ValidationException<Response>(
+            throw new SamlValidationException<Response>(
                 $"Response destination {samlResponse.Destination} does not match expected {validationParameters.ValidDestination}");
         }
     }
@@ -62,18 +64,19 @@ public class ResponseValidator(IValidator<Assertion, AssertionValidationParamete
     /// </summary>
     /// <param name="samlResponse">Saml response</param>
     /// <param name="validationParameters">Validation parameters</param>
-    /// <exception cref="ValidationException{Response}">On validation failure</exception>
-    protected virtual void ValidateInResponseTo(Response samlResponse, ResponseValidationParameters validationParameters)
+    /// <exception cref="SamlValidationException{Response}">On validation failure</exception>
+    protected virtual void ValidateInResponseTo(
+        Response samlResponse, ResponseValidationParameters validationParameters)
     {
         if (samlResponse.InResponseTo == null)
         {
-            throw new ValidationException<Response>(
+            throw new SamlValidationException<Response>(
                 $"InResponseTo is missing in response, expected {validationParameters.ValidInResponseTo}");
         }
 
         if (samlResponse.InResponseTo != validationParameters.ValidInResponseTo)
         {
-            throw new ValidationException<Response>(
+            throw new SamlValidationException<Response>(
                 $"InResponseTo {samlResponse.InResponseTo} doesn't match expected value {validationParameters.ValidInResponseTo}");
         }
     }
@@ -82,12 +85,12 @@ public class ResponseValidator(IValidator<Assertion, AssertionValidationParamete
     /// Validate that the status code is <see cref="Constants.StatusCodes.Success"/>.
     /// </summary>
     /// <param name="samlResponse">Saml response</param>
-    /// <exception cref="ValidationException{Response}">On validation failure</exception>
+    /// <exception cref="SamlValidationException{Response}">On validation failure</exception>
     protected virtual void ValidateStatusCode(Response samlResponse)
     {
         if (samlResponse.Status?.StatusCode?.Value != Constants.StatusCodes.Success)
         {
-            throw new ValidationException<Response>($"Saml status code {samlResponse.Status?.StatusCode?.Value} is not success");
+            throw new SamlValidationException<Response>($"Saml status code {samlResponse.Status?.StatusCode?.Value} is not success");
         }
     }
 
@@ -96,7 +99,7 @@ public class ResponseValidator(IValidator<Assertion, AssertionValidationParamete
     /// </summary>
     /// <param name="samlResponse">Saml response</param>
     /// <param name="validationParameters">Validation parameters</param>
-    /// <exception cref="ValidationException{Response}">On validation failure</exception>
+    /// <exception cref="SamlValidationException{Response}">On validation failure</exception>
     protected virtual void ValidateIssuer(
         Response samlResponse,
         ResponseValidationParameters validationParameters)
@@ -105,13 +108,13 @@ public class ResponseValidator(IValidator<Assertion, AssertionValidationParamete
         {
             if (samlResponse.Issuer.Value != validationParameters.ValidIssuer)
             {
-                throw new ValidationException<Response>(
+                throw new SamlValidationException<Response>(
                     $"Response issuer {samlResponse.Issuer} does not match expected {validationParameters.ValidIssuer}");
             }
 
             if (samlResponse.Issuer.Format != null && samlResponse.Issuer.Format != Constants.NameIdFormats.Entity)
             {
-                throw new ValidationException<Response>(
+                throw new SamlValidationException<Response>(
                     $"Issuer format {samlResponse.Issuer.Format} does not match {Constants.NameIdFormats.Entity} and must be null");
             }
         }
@@ -121,12 +124,12 @@ public class ResponseValidator(IValidator<Assertion, AssertionValidationParamete
     /// Validate the version.
     /// </summary>
     /// <param name="samlResponse">Saml response</param>
-    /// <exception cref="ValidationException{Response}">On validation failure</exception>
+    /// <exception cref="SamlValidationException{Response}">On validation failure</exception>
     protected virtual void ValidateVersion(Response samlResponse)
     {
         if (samlResponse.Version != "2.0")
         {
-            throw new ValidationException<Response>($"Saml version \"{samlResponse.Version}\" is incorrect, it must be exactly \"2.0\"");
+            throw new SamlValidationException<Response>($"Saml version \"{samlResponse.Version}\" is incorrect, it must be exactly \"2.0\"");
         }
     }
 
@@ -135,18 +138,18 @@ public class ResponseValidator(IValidator<Assertion, AssertionValidationParamete
     /// </summary>
     /// <param name="samlResponse">Saml response</param>
     /// <param name="validationParameters">Validation parameters</param>
-    /// <exception cref="ValidationException{Response}">On validation failure</exception>
+    /// <exception cref="SamlValidationException{Response}">On validation failure</exception>
     protected virtual void ValidateAssertionContentsAllowedForStatus(Response samlResponse, ResponseValidationParameters validationParameters)
     {
         var statusCode = samlResponse.Status?.StatusCode?.Value;
 
         if (statusCode == Constants.StatusCodes.Success && samlResponse.Assertions.Count == 0)
         {
-            throw new ValidationException<Response>("No assertions found in response, assertion is missing.");
+            throw new SamlValidationException<Response>("No assertions found in response, assertion is missing.");
         }
         if (statusCode != Constants.StatusCodes.Success && samlResponse.Assertions?.Count >= 1)
         {
-            throw new ValidationException<Response>("Assertions found in response, but assertions was not expected.");
+            throw new SamlValidationException<Response>("Assertions found in response, but assertions was not expected.");
         }
     }
 
@@ -161,7 +164,7 @@ public class ResponseValidator(IValidator<Assertion, AssertionValidationParamete
     {
         foreach (var assertion in assertions)
         {
-            assertionValidator.Validate(assertion, validationParameters);
+            errors.AddRange(assertionValidator.Validate(assertion, validationParameters));
         }
     }
 }

@@ -102,7 +102,7 @@ public class ResponseValidatorTests
         else
         {
             subject.Invoking(s => s.Validate(response, parameters))
-                .Should().Throw<ValidationException<Response>>()
+                .Should().Throw<SamlValidationException<Response>>()
                 .WithMessage("*version*incorrect*");
         }
     }
@@ -165,7 +165,22 @@ public class ResponseValidatorTests
         var parameters = CreateValidationParameters();
 
         subject.Invoking(s => s.Validate(response, parameters))
-            .Should().Throw<ValidationException<Response>>()
+            .Should().Throw<SamlValidationException<Response>>()
             .WithMessage($"*{messagePattern}*");
+    }
+
+    [Fact]
+    public void Validate_PropagatesAssertionErrors()
+    {
+        var subject = CreateSubject();
+        var response = CreateResponse();
+        response.Assertions[0].Issuer.Format = "urn:invalid";
+        var parameters = CreateValidationParameters();
+
+        var actual = subject.Validate(response, parameters);
+
+        actual.Should().HaveCount(1);
+
+        var error = actual.Single().Error.Should().Be(ValidationErrorCode.InvalidIssuerFormat);
     }
 }

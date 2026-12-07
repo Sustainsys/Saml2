@@ -1,19 +1,7 @@
 ﻿// Copyright (c) Sustainsys AB. All rights reserved.
 // Licensed under the MIT license. See LICENSE in the project root for license information.
 
-using Microsoft.Extensions.Validation;
-using System.ComponentModel;
-
 namespace Sustainsys.Saml2.Validation;
-
-/// <summary>
-/// Validation exception
-/// </summary>
-/// <typeparam name="T">Type of data that is validated</typeparam>
-/// <param name="message">Error message</param>
-[Obsolete("Add error instead")]
-public class ValidationException<T>(string message) : Exception(message)
-{ }
 
 /// <summary>
 /// Common interface for validators
@@ -135,23 +123,18 @@ public readonly struct Valid<TData>
 /// <summary>
 /// Information about a validation error.
 /// </summary>
-public class ValidationError
+/// <param name="Error">What the validation error was</param>
+/// <param name="Data"> The data that was validated. This is the exact property/object that failed this specific validation rule.</param>
+/// <param name="Message">Human readable (but not end user suitable) error message.</param>
+public record ValidationError(ValidationErrorCode Error, string Message, object? Data)
 {
     /// <summary>
-    /// The data that was validated. This is the exact property/object that failed
-    /// this specific validation rule.
+    /// Ctor
     /// </summary>
-    public required object Data { get; init; }
-
-    /// <summary>
-    /// What the validation error was
-    /// </summary>
-    public required ValidationErrorCode Error { get; init; }
-
-    /// <summary>
-    /// Human readable (but not end user suitable) error message.
-    /// </summary>
-    public string? Message { get; init; }
+    /// <param name="error">Error Code</param>
+    /// <param name="message">Message</param>
+    public ValidationError(ValidationErrorCode error, string message)
+        : this(error, message, null) { }
 
     /// <summary>
     /// Supression flag to ignore this error.

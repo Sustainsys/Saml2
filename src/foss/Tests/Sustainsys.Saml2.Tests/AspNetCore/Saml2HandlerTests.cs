@@ -309,7 +309,7 @@ public class Saml2HandlerTests
 
         await subject.Invoking(s => s.HandleRequestAsync())
             .Should().ThrowAsync<AuthenticationFailureException>()
-            .WithInnerException<AuthenticationFailureException, ValidationException<Saml2Message>>()
+            .WithInnerException<AuthenticationFailureException, SamlValidationException<Saml2Message>>()
             .WithMessage("*InResponseTo*");
     }
 
@@ -341,7 +341,7 @@ public class Saml2HandlerTests
 
         await subject.Invoking(s => s.HandleRequestAsync())
             .Should().ThrowAsync<AuthenticationFailureException>()
-            .WithInnerException<AuthenticationFailureException, ValidationException<Response>>()
+            .WithInnerException<AuthenticationFailureException, SamlValidationException<Response>>()
             .WithMessage("*InResponseTo*");
     }
 
@@ -369,7 +369,7 @@ public class Saml2HandlerTests
 
         await subject.Invoking(s => s.HandleRequestAsync())
             .Should().ThrowAsync<AuthenticationFailureException>()
-            .WithInnerException<AuthenticationFailureException, ValidationException<Saml2Message>>()
+            .WithInnerException<AuthenticationFailureException, SamlValidationException<Saml2Message>>()
             .WithMessage("*RelayState*Idp*");
     }
 
@@ -391,7 +391,7 @@ public class Saml2HandlerTests
 
         await subject.Invoking(s => s.HandleRequestAsync())
             .Should().ThrowAsync<AuthenticationFailureException>()
-            .WithInnerException<AuthenticationFailureException, ValidationException<Saml2Message>>()
+            .WithInnerException<AuthenticationFailureException, SamlValidationException<Saml2Message>>()
             .WithMessage("*cookie*");
     }
 
@@ -412,7 +412,7 @@ public class Saml2HandlerTests
 
         await subject.Invoking(s => s.HandleRequestAsync())
             .Should().ThrowAsync<AuthenticationFailureException>()
-            .WithInnerException<AuthenticationFailureException, ValidationException<Saml2Message>>()
+            .WithInnerException<AuthenticationFailureException, SamlValidationException<Saml2Message>>()
             .WithMessage("*RelayState*");
     }
 }

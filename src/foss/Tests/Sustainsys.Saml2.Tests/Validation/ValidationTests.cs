@@ -62,12 +62,7 @@ public class ValidationTests
         
         object pars = new();
 
-        ValidationError error = new()
-        {
-            Data = data,
-            Error = ValidationErrorCode.MissingRelayState,
-            Message = "ABC123"
-        };
+        ValidationError error = new(ValidationErrorCode.MissingRelayState, "ABC123", data);
 
         NoOpValidator<MyClass> validator = new(error);
 

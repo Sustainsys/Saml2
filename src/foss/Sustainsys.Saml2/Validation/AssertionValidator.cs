@@ -14,6 +14,11 @@ namespace Sustainsys.Saml2.Validation;
 /// </remarks>
 public class AssertionValidator(TimeProvider timeProvider) : IValidator<Assertion, AssertionValidationParameters>
 {
+    private readonly List<ValidationError> errors = [];
+
+    private void AddError(ValidationErrorCode errorCode, string message, object? data = null)
+        => errors.Add(new(errorCode, message, data));
+
     /// <inheritdoc/>
     public IEnumerable<ValidationError> Validate(
         Assertion assertion,
@@ -25,12 +30,11 @@ public class AssertionValidator(TimeProvider timeProvider) : IValidator<Assertio
         ValidateConditions(assertion.Conditions, parameters);
         ValidateSubject(assertion.Subject, parameters);
 
-        // Validate TrustLevel
         // Attributes: An AttributeStatement must have at least one Attribute (Core 2.7.3).
         // In our object model, we allow an empty list. The validation of empty AttributeStatements
-        // is handled in the serializer.
+        // is handled in the Xml reader.
 
-        return [];
+        return errors;
     }
 
     /// <summary>
@@ -38,13 +42,14 @@ public class AssertionValidator(TimeProvider timeProvider) : IValidator<Assertio
     /// </summary>
     /// <param name="assertion">Saml ssseertion</param>
     /// <param name="parameters">Validation parameters</param>
-    /// <exception cref="ValidationException{Assertion}">On validation failure</exception>
+    /// <exception cref="SamlValidationException{Assertion}">On validation failure</exception>
     protected virtual void ValidateTrustLevel(Assertion assertion, AssertionValidationParameters parameters)
     {
         if (assertion.TrustLevel < parameters.RequiredTrustLevel)
         {
-            throw new ValidationException<Assertion>(
-                $"TrustLevel of assertion is {assertion.TrustLevel}, which is less than required {parameters.RequiredTrustLevel}");
+            AddError(ValidationErrorCode.TrustLevelTooLow,
+                $"TrustLevel of assertion is {assertion.TrustLevel}, which is less than required {parameters.RequiredTrustLevel}",
+                assertion.TrustLevel);
         }
     }
 
@@ -53,96 +58,122 @@ public class AssertionValidator(TimeProvider timeProvider) : IValidator<Assertio
     /// </summary>
     /// <param name="assertion">Saml assertion</param>
     /// <param name="parameters">Validation parameters</param>
-    /// <exception cref="ValidationException{Assertion}">On validation failure</exception>
+    /// <exception cref="SamlValidationException{Assertion}">On validation failure</exception>
     protected virtual void ValidateIssuer(
         Assertion assertion,
         AssertionValidationParameters parameters)
     {
         if (assertion.Issuer == null)
         {
-            throw new ValidationException<Assertion>("Issuer is missing");
+            AddError(ValidationErrorCode.MissingIssuer, "Issuer is missing");
+            return;
         }
 
         if (assertion.Issuer.Value != parameters.ValidIssuer)
         {
-            throw new ValidationException<Assertion>(
-                $"Assertion issuer value {assertion.Issuer.Value} does not match expected {parameters.ValidIssuer}");
+            AddError(ValidationErrorCode.InvalidIssuer,
+                $"Assertion Issuer value {assertion.Issuer.Value} does not match expected {parameters.ValidIssuer}",
+                assertion.Issuer.Value);
         }
 
         if (assertion.Issuer.Format != null && assertion.Issuer.Format != Constants.NameIdFormats.Entity)
         {
-            throw new ValidationException<Assertion>(
-                $"Issuer format does not match {Constants.NameIdFormats.Entity} and must be null");
+            AddError(ValidationErrorCode.InvalidIssuerFormat,
+                $"If Issuer format is specified, it must be {Constants.NameIdFormats.Entity}",
+                assertion.Issuer.Format);
         }
     }
 
     ///<summary>
-    /// Validate AuthnStatement of an assertion
+    /// Validate AuthnStatement of an Assertion
     /// </summary>
     /// <param name="authnStatement">AuthnStatement to validate</param>
     /// <param name="parameters">Validation parameters</param>
-    /// <exception cref="ValidationException{Assertion}">On validation failure</exception>
+    /// <exception cref="SamlValidationException{Assertion}">On validation failure</exception>
     protected virtual void ValidateAuthnStatement(AuthnStatement? authnStatement, AssertionValidationParameters parameters)
     {
         if (authnStatement == null)
         {
-            throw new ValidationException<Assertion>("AuthnStatement is missing, at least one is required.");
+            AddError(ValidationErrorCode.MissingAuthnStatement, "AuthnStatement is missing, at least one is required.");
+            return;
         }
 
-        if (string.IsNullOrEmpty(authnStatement.AuthnContext.AuthnContextClassRef))
+        ValidateAuthnContext(authnStatement.AuthnContext, parameters);
+
+    }
+
+    /// <summary>
+    /// Validate AuthnContext of an Assertion
+    /// </summary>
+    /// <param name="authnContext">AuthnContext to validate</param>
+    /// <param name="parameters">Validation parameters</param>
+    protected virtual void ValidateAuthnContext(AuthnContext authnContext, AssertionValidationParameters parameters)
+    {
+        if (authnContext == null)
         {
-            throw new ValidationException<Assertion>("AuthnContextClassRef is missing, AuthnContextClassRef is required.");
+            AddError(ValidationErrorCode.MissingAuthnContext, "AuthnContext is missing, it is required");
+            return;
+        }
+
+        if (string.IsNullOrEmpty(authnContext.AuthnContextClassRef))
+        {
+            AddError(ValidationErrorCode.MissingAuthnContextClassRef,
+                "AuthnContextClassRef is missing, it is required.");
         }
     }
 
     /// <summary>
-    /// Validate conditions of an assertion
+    /// Validate Conditions of an Assertion
     /// </summary>
     /// <param name="conditions">Saml conditions</param>
     /// <param name="parameters">Validation parameters</param>
-    /// <exception cref="ValidationException{Assertion}">On validation failure</exception>
+    /// <exception cref="SamlValidationException{Assertion}">On validation failure</exception>
     protected virtual void ValidateConditions(
         Conditions? conditions,
         AssertionValidationParameters parameters)
     {
         if (conditions == null)
         {
-            throw new ValidationException<Assertion>(
-                $"No conditions found on assertion, conditions are required.");
+            AddError(ValidationErrorCode.MissingConditions,
+                "No conditions found on assertion, conditions are required.");
+            return;
         }
 
         // Core 2.5.1.2 NotBefore, NotOnOrAfter
         if (timeProvider.GetUtcNow() < conditions.NotBefore)
         {
-            throw new ValidationException<Assertion>(
-                        $"NotBefore {conditions.NotBefore} is after {timeProvider.GetUtcNow()}");
+            AddError(ValidationErrorCode.ConditionNotBeforeFuture,
+                $"NotBefore {conditions.NotBefore} is after {timeProvider.GetUtcNow()}");
         }
 
         if (timeProvider.GetUtcNow() >= conditions.NotOnOrAfter)
         {
-            throw new ValidationException<Assertion>(
-                        $"NotOnOrAfter {conditions.NotOnOrAfter} is before {timeProvider.GetUtcNow()}");
+            AddError(ValidationErrorCode.ConditionDataNotOnOrAfterPassed,
+                $"NotOnOrAfter {conditions.NotOnOrAfter} is before {timeProvider.GetUtcNow()}");
         }
 
         var audienceRestrictions = conditions.AudienceRestrictions;
 
         if (audienceRestrictions.Count == 0)
         {
-            throw new ValidationException<Assertion>(
-                $"At least one AudienceRestriction is required in Conditions");
+            AddError(ValidationErrorCode.MissingAudienceRestriction,
+                "At least one AudienceRestriction is required in Conditions");
         }
-
-        // Core 2.5.1.4 AudienceRestriction, Audience
-        foreach (var audienceRestriction in audienceRestrictions)
+        else
         {
-            if (!audienceRestriction.Audiences
-                .Where(a => a != null)
-                .Any(a => a == parameters.ValidAudience))
+            // Core 2.5.1.4 AudienceRestriction, Audience
+            foreach (var audienceRestriction in audienceRestrictions)
             {
-                throw new ValidationException<Assertion>(
-                    $"None of audiences {string.Join(", ", audienceRestriction.Audiences)} matches expected {parameters.ValidAudience}");
+                if (!audienceRestriction.Audiences
+                    .Where(a => a != null)
+                    .Any(a => a == parameters.ValidAudience))
+                {
+                    AddError(ValidationErrorCode.InvalidAudience,
+                        $"None of audiences {string.Join(", ", audienceRestriction.Audiences)} matches expected {parameters.ValidAudience}");
+                }
             }
         }
+
 
         // Later: Core 2.5.1.6 ProxyRestriction. A simple service provider (client application) do not have
         // to care about proxy restrictions. They are only valid if the SP is a proxy that acts as an IDP
@@ -154,13 +185,15 @@ public class AssertionValidator(TimeProvider timeProvider) : IValidator<Assertio
     /// </summary>
     /// <param name="subject">Saml subject</param>
     /// <param name="parameters">Validation parameters</param>
-    /// <exception cref="ValidationException{Assertion}">On validation failure</exception>
+    /// <returns>Validation errors</returns>
     protected virtual void ValidateSubject(Subject? subject, AssertionValidationParameters parameters)
     {
         if (subject == null)
         {
-            throw new ValidationException<Assertion>($"No subject found on assertion, subject is required.");
+            AddError(ValidationErrorCode.MissingSubject, "No subject found on assertion, subject is required.");
+            return;
         }
+
         ValidateSubjectConfirmation(subject.SubjectConfirmation, parameters);
     }
 
@@ -169,20 +202,28 @@ public class AssertionValidator(TimeProvider timeProvider) : IValidator<Assertio
     /// </summary>
     /// <param name="subjectConfirmation">Saml subjectConfirmation</param>
     /// <param name="parameters">Validation parameters</param>
-    /// <exception cref="ValidationException{Assertion}">On validation failure</exception>
     protected virtual void ValidateSubjectConfirmation(SubjectConfirmation? subjectConfirmation, AssertionValidationParameters parameters)
     {
         if (subjectConfirmation == null)
         {
-            throw new ValidationException<Assertion>($"No SubjectConfirmation found on assertion, SubjectConfirmation is required.");
+            AddError(ValidationErrorCode.MissingSubjectConfirmation, "No SubjectConfirmation found on assertion, SubjectConfirmation is required.");
+            return;
         }
 
-        var method = subjectConfirmation.Method;
-
-        if (method != parameters.ValidSubjectConfirmationMethod)
+        if (string.IsNullOrEmpty(subjectConfirmation.Method))
         {
-            throw new ValidationException<Assertion>($"The method {method} in SubjectConfirmation does not match the expected {parameters.ValidSubjectConfirmationMethod}");
+            AddError(ValidationErrorCode.MissingSubjectConfirmationMethod, "No SubjectConfirmation Method found, it is required");
         }
+        else
+        {
+            if (subjectConfirmation.Method != parameters.ValidSubjectConfirmationMethod)
+            {
+                AddError(ValidationErrorCode.SubjectConfirmationMethodNotBearer,
+                    $"The Method \"{subjectConfirmation.Method}\" in SubjectConfirmation does not match the expected \"{parameters.ValidSubjectConfirmationMethod}\"",
+                    subjectConfirmation.Method);
+            }
+        }
+
         ValidateSubjectConfirmationData(subjectConfirmation.SubjectConfirmationData, parameters);
     }
 
@@ -191,51 +232,64 @@ public class AssertionValidator(TimeProvider timeProvider) : IValidator<Assertio
     /// </summary>
     /// <param name="subjectConfirmationData">Saml subjectConfirmationData</param>
     /// <param name="parameters">Validation parameters</param>
-    /// <exception cref="ValidationException{Assertion}">On validation failure</exception>
+    /// <exception cref="SamlValidationException{Assertion}">On validation failure</exception>
     protected virtual void ValidateSubjectConfirmationData(SubjectConfirmationData? subjectConfirmationData, AssertionValidationParameters parameters)
     {
         if (subjectConfirmationData == null)
         {
-            throw new ValidationException<Assertion>($"SubjectConfirmationData is missing, SubjectConfirmationData is required.");
+            AddError(ValidationErrorCode.MissingSubjectConfirmationData,
+                "SubjectConfirmationData is missing, SubjectConfirmationData is required.");
+            return;
         }
 
-        var notOnOrAfter = subjectConfirmationData.NotOnOrAfter;
-        var notBefore = subjectConfirmationData.NotBefore;
-        var errors = new List<string>();
-
-        if (subjectConfirmationData.Recipient != parameters.ValidRecipient)
+        if (string.IsNullOrEmpty(subjectConfirmationData.Recipient))
         {
-            errors.Add($"The recipient {subjectConfirmationData.Recipient} in subject confirmation data does not match the expected {parameters.ValidRecipient}.");
+            AddError(ValidationErrorCode.MissingSubjectConfirmationDataRecipient,
+                "Recipient missing in SubjectConfirmationData");
+        }
+        else
+        {
+            if (subjectConfirmationData.Recipient != parameters.ValidRecipient)
+            {
+                AddError(ValidationErrorCode.InvalidSubjectConfirmationDataRecipient,
+                    $"The Recipient \"{subjectConfirmationData.Recipient}\" in subject confirmation data does not match the expected \"{parameters.ValidRecipient}\".",
+                    subjectConfirmationData.Recipient);
+            }
         }
 
-        if (subjectConfirmationData.Recipient == null)
+        if (subjectConfirmationData.NotOnOrAfter == null)
         {
-            errors.Add($"Recipient is required in SubjectConfirmationData");
+            AddError(ValidationErrorCode.MissingSubjectConfirmationDataNotOnOrAfter, "NotOnOrAfter is required in SubjectConfirmationData");
+        }
+        else
+        {
+            if (timeProvider.GetUtcNow() >= subjectConfirmationData.NotOnOrAfter)
+            {
+                AddError(ValidationErrorCode.SubjectConfirmationDataNotOnOrAfterPassed,
+                    $"NotOnOrAfter {subjectConfirmationData.NotOnOrAfter} has passed, time is now {timeProvider.GetUtcNow()}",
+                    subjectConfirmationData.NotOnOrAfter);
+            }
         }
 
-        if (timeProvider.GetUtcNow() >= notOnOrAfter)
+        if (subjectConfirmationData.NotBefore != null)
         {
-            errors.Add($"NotOnOrAfter {notOnOrAfter} has passed, time is now {timeProvider.GetUtcNow()}");
+            AddError(ValidationErrorCode.NotBeforePresent,
+                "SubjectConformation NotBefore is not allowed in the web SSO profile.",
+                subjectConfirmationData.NotBefore);
         }
 
-        if (notOnOrAfter == null)
+        if (subjectConfirmationData.InResponseTo == null)
         {
-            errors.Add($"NotOnOrAfter is required in SubjectConfirmationData");
+            AddError(ValidationErrorCode.MissingInResponseTo, "Missing InResponseTo");
         }
-
-        if (notBefore != null)
+        else
         {
-            errors.Add($"SubjectConformation.NotBefore is not allowed in the web SSO profile.");
-        }
-
-        if (subjectConfirmationData.InResponseTo != parameters.ValidInResponseTo)
-        {
-            errors.Add($"The InResponseTo {subjectConfirmationData.InResponseTo} does not match the expected {parameters.ValidInResponseTo}");
-        }
-
-        if (errors.Count != 0)
-        {
-            throw new ValidationException<Assertion>("SubjectConfirmationData validation is incorrect:\n" + string.Join("\n", errors));
+            if (subjectConfirmationData.InResponseTo != parameters.ValidInResponseTo)
+            {
+                AddError(ValidationErrorCode.InvalidInResponseTo,
+                    $"The InResponseTo \"{subjectConfirmationData.InResponseTo}\" does not match the expected \"{parameters.ValidInResponseTo}\"",
+                    subjectConfirmationData.InResponseTo);
+            }
         }
     }
 }
