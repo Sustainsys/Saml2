@@ -32,7 +32,41 @@ partial class SamlXmlReaderTests
                 StatusCode = new()
                 {
                     Value = Constants.StatusCodes.Requester
-                }
+                },
+            }
+        };
+
+        actual.Should().BeEquivalentTo(expected);
+    }
+
+    [Fact]
+    public void ReadResponse_NestedStatusCode_SubStatusCode()
+    {
+        var source = GetXmlElement();
+
+        var subject = new SamlXmlReader();
+
+        var actual = subject.ReadResponse(source, TrustLevel.None)
+            .EnsureSuccess();
+
+        var expected = new Response()
+        {
+            Id = "x123",
+            IssueInstant = new(2023, 10, 14, 13, 46, 32),
+            Status = new()
+            {
+                StatusCode = new()
+                {
+                    Value = Constants.StatusCodes.Requester,
+                    SubStatusCode = new()
+                    {
+                        Value = Constants.StatusCodes.AuthnFailed,
+                        SubStatusCode = new()
+                        {
+                            Value = "urn:oasis:names:tc:SAML:2.0:status:SecondaryStatus"
+                        }
+                    }
+                },
             }
         };
 
@@ -172,5 +206,70 @@ partial class SamlXmlReaderTests
         subject.ReadResponse(source, TrustLevel.None)
             .EnsureFailure()
             .WithErrors(ErrorReason.MissingElement);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("status/Responder")]
+    public void ReadResponse_StatusCodeEmptyOrNotAbsolute(string value)
+    {
+        var source = GetXmlElement(nameof(ReadResponse_MinimalErrorRequester));
+        var statusCode = (XmlElement)source.SelectSingleNode("//samlp:StatusCode", source.GetNsMgr())!;
+        statusCode.SetAttribute("Value", value);
+
+        var subject = new SamlXmlReader();
+
+        subject.ReadResponse(source, TrustLevel.None)
+            .EnsureFailure()
+            .WithErrors(ErrorReason.NotAbsoluteUri);
+    }
+
+    [Fact]
+    public void ReadResponse_NestedStatusCode_TwoLevels()
+    {
+        var source = GetXmlElement(nameof(ReadResponse_NestedStatusCode_SubStatusCode));
+        var subSatusCode = source.SelectSingleNode("./samlp:Status/samlp:StatusCode/samlp:StatusCode/samlp:StatusCode", source.GetNsMgr());
+        subSatusCode!.ParentNode!.RemoveChild(subSatusCode);
+
+        var subject = new SamlXmlReader();
+
+        var actual = subject.ReadResponse(source, TrustLevel.None)
+            .EnsureSuccess();
+
+        var expected = new StatusCode
+        {
+            Value = Constants.StatusCodes.Requester,
+            SubStatusCode = new()
+            {
+                Value = Constants.StatusCodes.AuthnFailed
+            }
+        };
+
+        actual.Status.StatusCode.Should().BeEquivalentTo(expected);
+    }
+
+    [Fact]
+    public void ReadResponse_NestedStatusCode_ThreeLevels()
+    {
+        var source = GetXmlElement(nameof(ReadResponse_NestedStatusCode_SubStatusCode));
+        var subject = new SamlXmlReader();
+
+        var actual = subject.ReadResponse(source, TrustLevel.None)
+            .EnsureSuccess();
+
+        var expected = new StatusCode
+        {
+            Value = Constants.StatusCodes.Requester,
+            SubStatusCode = new()
+            {
+                Value = Constants.StatusCodes.AuthnFailed,
+                SubStatusCode = new()
+                {
+                    Value = "urn:oasis:names:tc:SAML:2.0:status:SecondaryStatus"
+                }
+            }
+        };
+
+        actual.Status.StatusCode.Should().BeEquivalentTo(expected);
     }
 }
