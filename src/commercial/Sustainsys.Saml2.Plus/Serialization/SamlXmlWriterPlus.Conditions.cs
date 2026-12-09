@@ -21,14 +21,25 @@ partial class SamlXmlWriterPlus
 
         conditionsElement.SetAttributeIfValue(Attributes.NotOnOrAfter, conditions.NotOnOrAfter);
 
-        foreach (var restriction in conditions.AudienceRestrictions)
+        foreach (var audienceRestriction in conditions.AudienceRestrictions)
         {
-            var audienceRestrictionElement = AppendElement(conditionsElement, Namespaces.Saml, Elements.AudienceRestriction);
-            foreach (var audience in restriction.Audiences)
-            {
-                var audienceElement = AppendElement(audienceRestrictionElement, Namespaces.Saml, Elements.Audience);
-                audienceElement.InnerText = audience;
-            }
+            Append(conditionsElement, audienceRestriction);
+        }
+    }
+
+    /// <summary>
+    /// Append an AudienceRestriction element
+    /// </summary>
+    /// <param name="parent">Parent node</param>
+    /// <param name="audienceRestriction">value</param>
+    protected virtual void Append(XmlNode parent, AudienceRestriction audienceRestriction)
+    {
+        var audienceRestrictionElement = AppendElement(parent, Namespaces.Saml, Elements.AudienceRestriction);
+
+        foreach (var audience in audienceRestriction.Audiences)
+        {
+            var audienceElement = AppendElement(audienceRestrictionElement, Namespaces.Saml, Elements.Audience);
+            audienceElement.InnerText = audience;
         }
     }
 }
