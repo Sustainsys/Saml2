@@ -35,7 +35,7 @@ partial class SamlXmlReader
 
         if (source.EnsureName(Elements.StatusCode, Namespaces.SamlpUri))
         {
-            status.StatusCode = ReadStatusCode(source, 0);
+            status.StatusCode = ReadStatusCode(source);
             source.MoveNext(true);
         }
     }
@@ -49,12 +49,7 @@ partial class SamlXmlReader
     protected virtual StatusCode ReadStatusCode(XmlTraverser source)
     => ReadStatusCode(source, depth: 0);
 
-    /// <summary>
-    /// Reads a status code
-    /// </summary>
-    /// <param name="source">Xml Traverser</param>
-    /// <param name="depth">Current nested element</param>
-    protected virtual StatusCode ReadStatusCode(XmlTraverser source, int depth)
+    private StatusCode ReadStatusCode(XmlTraverser source, int depth)
     {
         var result = Create<StatusCode>();
         ReadAttributes(source, result);

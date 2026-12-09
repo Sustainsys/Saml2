@@ -23,6 +23,7 @@ public class StatusCode
     /// Status code value.
     /// </summary>
     public string Value { get; set; } = default!;
+
     /// <summary>
     /// Optional nested sub status code.
     /// </summary>
