@@ -24,13 +24,23 @@ partial class SamlXmlWriterPlus
 
         if (authnStatement.AuthnContext != null)
         {
-            var authnContextElement = AppendElement(authnStatementElement, Namespaces.Saml, Elements.AuthnContext);
+            Append(authnStatementElement, authnStatement.AuthnContext);
+        }
+    }
 
-            if (authnStatement.AuthnContext.AuthnContextClassRef != null)
-            {
-                var authnContextClassRefElement = AppendElement(authnContextElement, Namespaces.Saml, Elements.AuthnContextClassRef);
-                authnContextClassRefElement.InnerText = authnStatement.AuthnContext.AuthnContextClassRef;
-            }
+    /// <summary>
+    /// Append an AuthnContext element
+    /// </summary>
+    /// <param name="parent">Parent node</param>
+    /// <param name="authnContext">value</param>
+    protected virtual void Append(XmlNode parent, AuthnContext authnContext)
+    {
+        var authnContextElement = AppendElement(parent, Namespaces.Saml, Elements.AuthnContext);
+
+        if (authnContext.AuthnContextClassRef != null)
+        {
+            var authnContextClassRefElement = AppendElement(authnContextElement, Namespaces.Saml, Elements.AuthnContextClassRef);
+            authnContextClassRefElement.InnerText = authnContext.AuthnContextClassRef;
         }
     }
 }
