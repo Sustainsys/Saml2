@@ -41,11 +41,21 @@ partial class SamlXmlReader
     protected virtual IndexedEndpoint ReadIndexedEndpoint(XmlTraverser source)
     {
         var result = Create<IndexedEndpoint>();
-        result.Index = source.GetRequiredIntAttribute(Attributes.index);
-        result.IsDefault = source.GetBoolAttribute(Attributes.isDefault) ?? false;
-
         ReadAttributes(source, result);
 
         return result;
+    }
+
+    /// <summary>
+    /// Read attributes of an IndexedEndpoint
+    /// </summary>
+    /// <param name="source">Source</param>
+    /// <param name="indexedEndpoint">IndexedEndpoint</param>
+    protected virtual void ReadAttributes(XmlTraverser source, IndexedEndpoint indexedEndpoint)
+    {
+        ReadAttributes(source, (Endpoint)indexedEndpoint);
+
+        indexedEndpoint.Index = source.GetRequiredIntAttribute(Attributes.index);
+        indexedEndpoint.IsDefault = source.GetBoolAttribute(Attributes.isDefault) ?? false;
     }
 }
