@@ -1,14 +1,12 @@
 ﻿// Copyright (c) Sustainsys AB. All rights reserved.
 // Licensed under the MIT license. See LICENSE in the project root for license information.
 
-using Microsoft.AspNetCore.Mvc;
 using Sustainsys.Saml2.Common;
 using Sustainsys.Saml2.Saml;
 using System.Diagnostics;
 using System.Security.Cryptography.Xml;
 using System.Text;
 using System.Xml;
-using System.Xml.Linq;
 
 namespace Sustainsys.Saml2.Xml;
 
@@ -302,7 +300,7 @@ public class XmlTraverser
     {
         var result = ReadTextContent();
 
-        if (IsXmlWhitespaceOnly(result))
+        if (Errors.Count == 0 && IsXmlWhitespaceOnly(result))
         {
             AddError(
                 ErrorReason.UnsupportedNodeType,
@@ -313,7 +311,13 @@ public class XmlTraverser
     }
 
     /// <summary>
-    /// Filter text content
+    /// Reads text contents without value validation, for elements that
+    /// aren't xs:string (e.g. AttributeValue, which is xs:anyType).
+    /// </summary>
+    public string GetRawTextContents() => ReadTextContent();
+
+    /// <summary>
+    /// Filter text content so that only text and CDATA nodes are allowed. If any other node types are found, an error is added to the errors collection.
     /// </summary>
     /// <returns>Text string</returns>
     private string ReadTextContent()
@@ -341,16 +345,15 @@ public class XmlTraverser
         }
 
         return text.ToString();
-
     }
 
     /// <summary>
     /// Determines whether the specified string is empty or consists only of XML whitespace
     /// characters as defined by the XML specification: space (#x20), tab (#x9),
-    /// carriage return (#xD) and line feed (#xA)
+    /// carriage return (#xD) and line feed (#xA).
     /// </summary>
-    /// <param name="s">The string to inspect.</param>
-    /// <returns> If the string contains only XML whitespace characters; true, otherwise false.</returns>
+    /// <param name="s">The string to inspect</param>
+    /// <returns>If the string contains only XML whitespace characters; otherwise false</returns>
     private static bool IsXmlWhitespaceOnly(string s) =>
       s.All(c => c is ' ' or '\t' or '\r' or '\n');
 
@@ -360,7 +363,7 @@ public class XmlTraverser
     /// <returns>URI as string</returns>
     public string GetAbsoluteUriContents()
     {
-        var value = ReadTextContent();
+        var value = GetRawTextContents();
 
         if (string.IsNullOrEmpty(value))
         {

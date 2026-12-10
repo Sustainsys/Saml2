@@ -235,14 +235,19 @@ public class XmlTraverserTests
     [InlineData("<name>Kalle <b>A</b></name>")]
     [InlineData("<name/>")]
     [InlineData("<name>   </name>")]
-    public void GetTextContents_NonTextContent_AddsUnsupportedNodeTypeError(string xml)
+    public void GetTextContents_NonTextContent_UnsupportedNodeTypeError(string xml)
     {
         var subject = GetXmlTraverser(xml);
 
         subject.GetTextContents();
 
-        subject.Errors.Should().NotBeEmpty();
-        subject.Errors[0].Reason.Should().Be(ErrorReason.UnsupportedNodeType);
+        subject.Errors.Should().HaveCount(1);
+
+        var error = subject.Errors[0];
+        error.Reason.Should().Be(ErrorReason.UnsupportedNodeType);
+        error.Node.Should().BeSameAs(subject.CurrentNode);
+        error.LocalName.Should().Be("name");
+        error.Message.Should().Match("*type*text*");
     }
 
     [Fact]
