@@ -59,8 +59,8 @@ public class MetadataLoader(ISamlXmlReader samlXmlReader) : IMetadadataLoader
             {
                 return null;
             }
-
-            xmlDoc.Load(await result.Content.ReadAsStreamAsync());
+            var content = await result.Content.ReadAsStringAsync();
+            xmlDoc = XmlHelpers.LoadXml(content);
         }
         else
         {
