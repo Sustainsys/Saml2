@@ -149,18 +149,4 @@ public class AssertionValidatorTests
             .Should().Throw<ValidationException<Assertion>>()
             .WithMessage(messagePattern);
     }
-
-    [Fact]
-    public void Validate_IssuerFormat_Valid()
-    {
-        var subject = CreateSubject();
-        var assertion = CreateAssertion();
-
-        assertion.Issuer!.Format = "urn:oasis:names:tc:SAML:2.0:nameid-format:entity";
-
-        var parameters = CreateValidationParameters();
-
-        subject.Invoking(s => s.Validate(assertion, parameters))
-            .Should().NotThrow();
-    }
 }

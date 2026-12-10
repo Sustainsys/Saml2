@@ -148,7 +148,6 @@ public class ResponseValidatorTests
                 "*status*Requester*"
             },
             { r => { r.Assertions.Clear(); }, "*assertion*missing*" },
-            { r => { var second = CreateResponse().Assertions[0]; second.Issuer = "https://other-idp"; r.Assertions.Add(second); }, "*Multiple issuers*https://other-idp*" },
             { r => { r.Status.StatusCode.Value = Constants.StatusCodes.Requester; }, "*assertions*not*expected*" },
             { r => { r.InResponseTo = null; }, "*InResponseTo*missing" },
             { r => { r.InResponseTo = "invalid"; }, "*InResponseTo*" }
@@ -168,5 +167,27 @@ public class ResponseValidatorTests
         subject.Invoking(s => s.Validate(response, parameters))
             .Should().Throw<ValidationException<Response>>()
             .WithMessage($"*{messagePattern}*");
+    }
+
+    [Fact]
+    public void Validate_SecondAssertionHasOtherIssuer_ThrowsAssertionException()
+    {
+        var subject = CreateSubject();
+        var response = CreateResponse();
+        var secondAssertion = response.Assertions[0];
+
+        secondAssertion.Issuer = new()
+        {
+            Format = "urn:oasis:names:tc:SAML:2.0:nameid-format:entity",
+            Value = "https://unexpected"
+        };
+
+        response.Assertions.Add(secondAssertion);
+
+        var parameters = CreateValidationParameters();
+
+        subject.Invoking(s => s.Validate(response, parameters))
+            .Should().Throw<ValidationException<Assertion>>()
+            .WithMessage("*issuer*https://unexpected*https://idp.example.com/Saml2*");
     }
 }
