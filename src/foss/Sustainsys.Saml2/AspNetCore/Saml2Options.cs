@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Sustainsys.Saml2.Bindings;
 using Sustainsys.Saml2.Saml;
+using Sustainsys.Saml2.Xml;
 
 namespace Sustainsys.Saml2.AspNetCore;
 
@@ -54,6 +55,11 @@ public class Saml2Options : RemoteAuthenticationOptions
     /// NameId of the service provider.
     /// </summary>
     public NameId? EntityId { get; set; }
+
+    /// <summary>
+    /// Max number of node levels (elements and text) the reader accepts.
+    /// </summary>
+    public int MaxXmlDepth { get; set; } = XmlHelpers.MaxXmlDepth;
 
     /// <summary>
     /// Gets or sets the type used to encrypt and sign data for the state cookie used across redirects.
