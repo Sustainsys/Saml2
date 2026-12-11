@@ -45,4 +45,53 @@ public class XmlHelperTests
 
         a.Should().Throw<XmlException>().WithMessage("DTD is prohibited*");
     }
+
+    private static string Nested(int levels) =>
+        String.Concat(Enumerable.Repeat("<a>", levels)) +
+        String.Concat(Enumerable.Repeat("</a>", levels));
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(10)]
+    [InlineData(32)]
+    public void LoadXml_DepthAtLimit_Loads(int maxDepth)
+    {
+        Action a = () => XmlHelpers.LoadXml(Nested(maxDepth), maxDepth);
+
+        a.Should().NotThrow();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(10)]
+    [InlineData(32)]
+    public void LoadXml_DepthOverLimit_Throws(int maxDepth)
+    {
+        Action a = () => XmlHelpers.LoadXml(Nested(maxDepth + 1), maxDepth);
+
+        a.Should().Throw<XmlException>()
+            .WithMessage("*exceeded*maximum*");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void LoadXml_MaxDepthLessThanOne_Throws(int maxDepth)
+    {
+        Action a = () => XmlHelpers.LoadXml("<a/>", maxDepth);
+
+        a.Should().Throw<ArgumentOutOfRangeException>()
+            .WithMessage("maxDepth*zero*");
+    }
+
+    [Fact]
+    public void LoadXml_WithoutMaxDepth_UsesDefault32()
+    {
+        Action atLimit = () => XmlHelpers.LoadXml(Nested(32));
+        Action overLimit = () => XmlHelpers.LoadXml(Nested(33));
+
+        atLimit.Should().NotThrow();
+        overLimit.Should().Throw<XmlException>()
+            .WithMessage("*maximum of 32*");
+    }
 }

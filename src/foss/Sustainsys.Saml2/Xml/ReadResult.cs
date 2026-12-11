@@ -1,6 +1,9 @@
 ﻿// Copyright (c) Sustainsys AB. All rights reserved.
 // Licensed under the MIT license. See LICENSE in the project root for license information.
 
+using System.Xml;
+using static System.Runtime.InteropServices.JavaScript.JSType;
+
 namespace Sustainsys.Saml2.Xml;
 
 /// <summary>
@@ -17,7 +20,7 @@ public class ReadError<TData>
     /// <summary>
     /// The errors found when reading.
     /// </summary>
-    public IReadOnlyList<Error> Errors { get; }
+    public IList<Error> Errors { get; }
 
     /// <summary>
     /// Ctor
@@ -33,7 +36,7 @@ public class ReadError<TData>
         }
 
         Data = data;
-        Errors = source.Errors.AsReadOnly();
+        Errors = source.Errors;
     }
 
     /// <summary>

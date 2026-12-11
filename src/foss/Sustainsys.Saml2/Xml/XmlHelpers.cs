@@ -105,9 +105,17 @@ public static class XmlHelpers
     }
 
     /// <summary>
-    /// Max number of node levels (elements and text) the reader accepts. Default is 32.
+    /// Default max number of node levels (elements and text) the reader accepts.
     /// </summary>
-    public const int DefaultMaxXmlDepth = 32;
+    public const int MaxXmlDepth = 32;
+
+    /// <summary>
+    /// Creates an Xml document with good settings and load the supplied string into it.
+    /// </summary>
+    /// <param name="xml">Encoded xml string to load</param>
+    /// <returns>XmlDocument</returns>
+    public static XmlDocument LoadXml(string xml)
+        => LoadXml(xml, MaxXmlDepth);
 
     /// <summary>
     /// Creates an Xml document with good settings and load the supplied string into it.
@@ -115,7 +123,7 @@ public static class XmlHelpers
     /// <param name="xml">Encoded xml string to load</param>
     /// <param name="maxDepth">Maximum depth for the XML reader</param>
     /// <returns>XmlDocument</returns>
-    public static XmlDocument LoadXml(string xml, int maxDepth = DefaultMaxXmlDepth)
+    public static XmlDocument LoadXml(string xml, int maxDepth)
     {
         using var xr = new DepthLimitingXmlTextReader(new StringReader(xml), maxDepth)
         {
