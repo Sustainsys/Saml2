@@ -215,6 +215,48 @@ public class XmlTraverserTests
         error.StringValue.Should().Be("1");
     }
 
+    [Theory]
+    [InlineData("<name>Kalle</name>", "Kalle")]
+    [InlineData("<name><![CDATA[a < b]]></name>", "a < b")]
+    [InlineData("<name>  Kalle  </name>", "  Kalle  ")]
+    [InlineData("<name>Kal<!--x-->le</name>", "Kalle")]
+    [InlineData("<name>user@example.com<!---->.example.net</name>", "user@example.com.example.net")]
+    [InlineData("<name>&#160;</name>", "\u00A0")]
+    public void GetTextContents_TextOnly_ReturnsTextWithoutErrors(string xml, string expected)
+    {
+        var subject = GetXmlTraverser(xml);
+
+        var result = subject.GetStringContents();
+
+        result.Should().Be(expected);
+        subject.Errors.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("<name><first>Kalle</first></name>", ErrorReason.UnsupportedNodeType)]
+    [InlineData("<name>Kalle <b>A</b></name>", ErrorReason.UnsupportedNodeType)]
+    [InlineData("<name/>", ErrorReason.WhitespaceOnlyString)]
+    [InlineData("<name>   </name>", ErrorReason.WhitespaceOnlyString)]
+    public void GetStringContents_InvalidContent_ReportsError(string xml, ErrorReason expected)
+    {
+        var expectedMessage = expected switch
+        {
+            ErrorReason.UnsupportedNodeType => "*type*text*",
+            ErrorReason.WhitespaceOnlyString => "*non-whitespace*",
+            _ => throw new ArgumentOutOfRangeException(nameof(expected), expected, null)
+        };
+
+        var subject = GetXmlTraverser(xml);
+
+        subject.GetStringContents();
+
+        var error = subject.Errors[0];
+        error.Reason.Should().Be(expected);
+        error.Node.Should().BeSameAs(subject.CurrentNode);
+        error.LocalName.Should().Be("name");
+        error.Message.Should().Match(expectedMessage);
+    }
+
     [Fact]
     public void GetBoolAttribute()
     {

@@ -53,7 +53,7 @@ public partial class SamlXmlReader
                 }
                 else
                 {
-                    attribute.Values.Add(source.GetTextContents());
+                    attribute.Values.Add(source.GetStringContents(allowWhitespaceOnly: true));
                 }
             }
         }
