@@ -38,13 +38,13 @@ partial class SamlXmlReaderPlus
         {
             if (source.HasName(Elements.AuthnContextClassRef, Namespaces.SamlUri))
             {
-                requestedAuthnContext.AuthnContextClassRef.Add(source.GetTextContents());
+                requestedAuthnContext.AuthnContextClassRef.Add(source.GetStringContents());
             }
             else
             {
                 if (source.HasName(Elements.AuthnContextDeclRef, Namespaces.SamlUri))
                 {
-                    requestedAuthnContext.AuthnContextDeclRef.Add(source.GetTextContents());
+                    requestedAuthnContext.AuthnContextDeclRef.Add(source.GetStringContents());
                 }
                 else
                 {

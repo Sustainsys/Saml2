@@ -58,4 +58,9 @@ public enum ErrorReason
     /// The element is present, but contains nothing.
     /// </summary>
     EmptyElement = 10,
+
+    /// <summary>
+    /// SAML strings must contain at least one non-whitespace character.
+    /// </summary>
+    WhitespaceOnlyString = 11,
 }

@@ -34,7 +34,7 @@ partial class SamlXmlReader
 
         if (source.HasName(Elements.AuthnContextClassRef, Namespaces.SamlUri))
         {
-            authnContext.AuthnContextClassRef = source.GetTextContents();
+            authnContext.AuthnContextClassRef = source.GetStringContents();
             source.MoveNext(true);
         }
 

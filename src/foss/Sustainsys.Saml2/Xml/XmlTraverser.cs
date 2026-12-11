@@ -296,25 +296,19 @@ public class XmlTraverser
     /// Ensures that the contents of the current node is only text and returns the text.
     /// </summary>
     /// <returns>Text contents of the current node</returns>
-    public string GetTextContents()
+    public string GetStringContents(bool allowWhitespaceOnly = false)
     {
         var result = ReadTextContent();
 
-        if (Errors.Count == 0 && IsXmlWhitespaceOnly(result))
+        if (IsXmlWhitespaceOnly(result) && !allowWhitespaceOnly)
         {
             AddError(
-                ErrorReason.UnsupportedNodeType,
-                $"Unexpected node type {CurrentNode!.NodeType} in element {CurrentNode!.LocalName}. Only text and CDATA nodes are allowed.");
+                ErrorReason.WhitespaceOnlyString,
+                $"Contents of element \"{CurrentNode!.LocalName}\" must contain at least one non-whitespace character, but it contains only whitespace.");
         }
 
         return result;
     }
-
-    /// <summary>
-    /// Reads text contents without value validation, for elements that
-    /// aren't xs:string (e.g. AttributeValue, which is xs:anyType).
-    /// </summary>
-    public string GetRawTextContents() => ReadTextContent();
 
     /// <summary>
     /// Filter text content so that only text and CDATA nodes are allowed. If any other node types are found, an error is added to the errors collection.
@@ -335,6 +329,9 @@ public class XmlTraverser
                 case XmlNodeType.Whitespace:
                 case XmlNodeType.SignificantWhitespace:
                     text.Append(child.InnerText);
+                    break;
+                case XmlNodeType.Comment:
+                case XmlNodeType.ProcessingInstruction:
                     break;
                 default:
                     AddError(
@@ -363,7 +360,7 @@ public class XmlTraverser
     /// <returns>URI as string</returns>
     public string GetAbsoluteUriContents()
     {
-        var value = GetRawTextContents();
+        var value = GetStringContents(allowWhitespaceOnly: true);
 
         if (string.IsNullOrEmpty(value))
         {

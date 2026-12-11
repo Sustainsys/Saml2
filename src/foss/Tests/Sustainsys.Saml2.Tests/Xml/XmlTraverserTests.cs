@@ -219,35 +219,42 @@ public class XmlTraverserTests
     [InlineData("<name>Kalle</name>", "Kalle")]
     [InlineData("<name><![CDATA[a < b]]></name>", "a < b")]
     [InlineData("<name>  Kalle  </name>", "  Kalle  ")]
+    [InlineData("<name>Kal<!--x-->le</name>", "Kalle")]
+    [InlineData("<name>user@example.com<!---->.example.net</name>", "user@example.com.example.net")]
     [InlineData("<name>&#160;</name>", "\u00A0")]
     public void GetTextContents_TextOnly_ReturnsTextWithoutErrors(string xml, string expected)
     {
         var subject = GetXmlTraverser(xml);
 
-        var result = subject.GetTextContents();
+        var result = subject.GetStringContents();
 
         result.Should().Be(expected);
         subject.Errors.Should().BeEmpty();
     }
 
     [Theory]
-    [InlineData("<name><first>Kalle</first></name>")]
-    [InlineData("<name>Kalle <b>A</b></name>")]
-    [InlineData("<name/>")]
-    [InlineData("<name>   </name>")]
-    public void GetTextContents_NonTextContent_UnsupportedNodeTypeError(string xml)
+    [InlineData("<name><first>Kalle</first></name>", ErrorReason.UnsupportedNodeType)]
+    [InlineData("<name>Kalle <b>A</b></name>", ErrorReason.UnsupportedNodeType)]
+    [InlineData("<name/>", ErrorReason.WhitespaceOnlyString)]
+    [InlineData("<name>   </name>", ErrorReason.WhitespaceOnlyString)]
+    public void GetStringContents_InvalidContent_ReportsError(string xml, ErrorReason expected)
     {
+        var expectedMessage = expected switch
+        {
+            ErrorReason.UnsupportedNodeType => "*type*text*",
+            ErrorReason.WhitespaceOnlyString => "*non-whitespace*",
+            _ => throw new ArgumentOutOfRangeException(nameof(expected), expected, null)
+        };
+
         var subject = GetXmlTraverser(xml);
 
-        subject.GetTextContents();
-
-        subject.Errors.Should().HaveCount(1);
+        subject.GetStringContents();
 
         var error = subject.Errors[0];
-        error.Reason.Should().Be(ErrorReason.UnsupportedNodeType);
+        error.Reason.Should().Be(expected);
         error.Node.Should().BeSameAs(subject.CurrentNode);
         error.LocalName.Should().Be("name");
-        error.Message.Should().Match("*type*text*");
+        error.Message.Should().Match(expectedMessage);
     }
 
     [Fact]
