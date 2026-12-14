@@ -58,9 +58,13 @@ partial class SamlXmlReader
 
         if (children.MoveNext(true) && children.EnsureName(Elements.StatusCode, Namespaces.SamlpUri))
         {
+            var currentNode = children.CurrentNode;
             if (depth >= MaxStatusCodeDepth)
             {
-                throw new InvalidOperationException($"Maximum status code depth of {MaxStatusCodeDepth} exceeded.");
+                source.Errors.Add(new Error(ErrorReason.MaxDepthExceeded,
+                    currentNode!.LocalName,
+                    currentNode,
+                    $"StatusCode depth exceeds maximum of {MaxStatusCodeDepth}"));
             }
 
             result.SubStatusCode = ReadStatusCode(children, depth + 1);

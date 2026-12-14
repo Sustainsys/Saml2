@@ -40,6 +40,11 @@ public enum ErrorReason
     UnsupportedNodeType = 6,
 
     /// <summary>
+    /// Element nesting exceeded a configured safety limit.
+    /// </summary>
+    MaxDepthExceeded,
+
+    /// <summary>
     /// Tried to move to next child element, but there was none as it should be.
     /// </summary>
     MissingElement = 7,

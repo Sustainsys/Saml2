@@ -225,51 +225,25 @@ partial class SamlXmlReaderTests
     }
 
     [Fact]
-    public void ReadResponse_NestedStatusCode_TwoLevels()
+    public void ReadResponse_StatusCodeDepthExceedsMax()
     {
         var source = GetXmlElement(nameof(ReadResponse_NestedStatusCode_SubStatusCode));
-        var subSatusCode = source.SelectSingleNode("./samlp:Status/samlp:StatusCode/samlp:StatusCode/samlp:StatusCode", source.GetNsMgr());
-        subSatusCode!.ParentNode!.RemoveChild(subSatusCode);
+        var statusCode = (XmlElement)source.SelectSingleNode("//samlp:StatusCode", source.GetNsMgr())!;
+        var subStatusCode = (XmlElement)statusCode.SelectSingleNode("samlp:StatusCode", source.GetNsMgr())!;
+        var subSubStatusCode = (XmlElement)subStatusCode.SelectSingleNode("samlp:StatusCode", source.GetNsMgr())!;
+        // Add levels of StatusCode, which exceeds the max depth of 10
+        for (int i = 0; i < 7; i++)
+        {
+            var newSubSubStatusCode = source.OwnerDocument!.CreateElement("samlp", "StatusCode", Constants.Namespaces.SamlpUri);
+            newSubSubStatusCode.SetAttribute("Value", $"urn:oasis:names:tc:SAML:2.0:status:Level{i + 4}");
+            subSubStatusCode.AppendChild(newSubSubStatusCode);
+            subSubStatusCode = newSubSubStatusCode;
+        }
 
         var subject = new SamlXmlReader();
 
-        var actual = subject.ReadResponse(source, TrustLevel.None)
-            .EnsureSuccess();
-
-        var expected = new StatusCode
-        {
-            Value = Constants.StatusCodes.Requester,
-            SubStatusCode = new()
-            {
-                Value = Constants.StatusCodes.AuthnFailed
-            }
-        };
-
-        actual.Status.StatusCode.Should().BeEquivalentTo(expected);
-    }
-
-    [Fact]
-    public void ReadResponse_NestedStatusCode_ThreeLevels()
-    {
-        var source = GetXmlElement(nameof(ReadResponse_NestedStatusCode_SubStatusCode));
-        var subject = new SamlXmlReader();
-
-        var actual = subject.ReadResponse(source, TrustLevel.None)
-            .EnsureSuccess();
-
-        var expected = new StatusCode
-        {
-            Value = Constants.StatusCodes.Requester,
-            SubStatusCode = new()
-            {
-                Value = Constants.StatusCodes.AuthnFailed,
-                SubStatusCode = new()
-                {
-                    Value = "urn:oasis:names:tc:SAML:2.0:status:SecondaryStatus"
-                }
-            }
-        };
-
-        actual.Status.StatusCode.Should().BeEquivalentTo(expected);
+        subject.ReadResponse(source, TrustLevel.None)
+            .EnsureFailure()
+            .WithErrors(ErrorReason.MaxDepthExceeded);
     }
 }
