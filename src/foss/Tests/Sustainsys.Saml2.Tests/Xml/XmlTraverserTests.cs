@@ -233,25 +233,19 @@ public class XmlTraverserTests
     }
 
     [Theory]
-    [InlineData("<name><first>Kalle</first></name>", ErrorReason.UnsupportedNodeType)]
-    [InlineData("<name>Kalle <b>A</b></name>", ErrorReason.UnsupportedNodeType)]
-    [InlineData("<name/>", ErrorReason.WhitespaceOnlyString)]
-    [InlineData("<name>   </name>", ErrorReason.WhitespaceOnlyString)]
-    public void GetStringContents_InvalidContent_ReportsError(string xml, ErrorReason expected)
+    [InlineData("<name><first>Kalle</first></name>", ErrorReason.UnsupportedNodeType, "*type*text*")]
+    [InlineData("<name>Kalle <b>A</b></name>", ErrorReason.UnsupportedNodeType, "*type*text*")]
+    [InlineData("<name/>", ErrorReason.EmptyElement, "*empty*")]
+    [InlineData("<name>   </name>", ErrorReason.WhitespaceOnlyString, "*non-whitespace*")]
+    [InlineData("<name><![CDATA[   ]]></name>", ErrorReason.WhitespaceOnlyString, "*only whitespace*")]
+    public void GetStringContents_InvalidContent_ReportsError(string xml, ErrorReason expectedReason, string expectedMessage)
     {
-        var expectedMessage = expected switch
-        {
-            ErrorReason.UnsupportedNodeType => "*type*text*",
-            ErrorReason.WhitespaceOnlyString => "*non-whitespace*",
-            _ => throw new ArgumentOutOfRangeException(nameof(expected), expected, null)
-        };
-
         var subject = GetXmlTraverser(xml);
 
         subject.GetStringContents();
 
         var error = subject.Errors[0];
-        error.Reason.Should().Be(expected);
+        error.Reason.Should().Be(expectedReason);
         error.Node.Should().BeSameAs(subject.CurrentNode);
         error.LocalName.Should().Be("name");
         error.Message.Should().Match(expectedMessage);

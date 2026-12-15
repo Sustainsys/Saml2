@@ -294,41 +294,41 @@ public class XmlTraverser
 
     /// <summary>
     /// Ensures that the contents of the current node is only text and returns the text.
+    /// Adds an error if the contents is empty or only whitespace.
     /// </summary>
-    /// <returns>Text contents of the current node</returns>
-    public string GetStringContents(bool allowWhitespaceOnly = false)
-    {
-        var result = ReadTextContent();
-
-        if (IsXmlWhitespaceOnly(result) && !allowWhitespaceOnly)
-        {
-            AddError(
-                ErrorReason.WhitespaceOnlyString,
-                $"Contents of element \"{CurrentNode!.LocalName}\" must contain at least one non-whitespace character, but it contains only whitespace.");
-        }
-
-        return result;
-    }
+    public string GetStringContents() => GetStringContents(allowWhitespaceOnly: false);
 
     /// <summary>
-    /// Filter text content so that only text and CDATA nodes are allowed. If any other node types are found, an error is added to the errors collection.
+    /// Ensures that the contents of the current node is only text and returns the text.
     /// </summary>
-    /// <returns>Text string</returns>
-    private string ReadTextContent()
+    /// <param name="allowWhitespaceOnly">If <c>true</c>, empty or whitespace-only content is accepted.</param>
+    public string GetStringContents(bool allowWhitespaceOnly)
     {
         var node = CurrentNode!;
         IgnoreChildren();
 
         var text = new StringBuilder();
+        var hasNonWhitespace = false;
+
         foreach (XmlNode child in node.ChildNodes)
         {
             switch (child.NodeType)
             {
                 case XmlNodeType.Text:
                 case XmlNodeType.CDATA:
+                    var value = child.Value ?? string.Empty;
+                    text.Append(value);
+                    // Set the flag if this node contains at least one non-whitespace character.
+                    // The flag is never reset, and the check is skipped once it is true,
+                    // since one non-whitespace character anywhere in the element is enough.
+                    if (!hasNonWhitespace && value.Any(c => c is not (' ' or '\t' or '\r' or '\n')))
+                    {
+                        hasNonWhitespace = true;
+                    }
+                    break;
                 case XmlNodeType.Whitespace:
                 case XmlNodeType.SignificantWhitespace:
-                    text.Append(child.InnerText);
+                    text.Append(child.Value);
                     break;
                 case XmlNodeType.Comment:
                 case XmlNodeType.ProcessingInstruction:
@@ -340,19 +340,26 @@ public class XmlTraverser
                     break;
             }
         }
+        var result = text.ToString();
 
-        return text.ToString();
+        if (!allowWhitespaceOnly)
+        {
+            if (result.Length == 0)
+            {
+                AddError(
+                    ErrorReason.EmptyElement,
+                    $"Contents of element \"{node.LocalName}\" must contain at least one non-whitespace character, but the element is empty.");
+            }
+            else if (!hasNonWhitespace)
+            {
+                AddError(
+                    ErrorReason.WhitespaceOnlyString,
+                    $"Contents of element \"{node.LocalName}\" must contain at least one non-whitespace character, but it contains only whitespace.");
+            }
+        }
+
+        return result;
     }
-
-    /// <summary>
-    /// Determines whether the specified string is empty or consists only of XML whitespace
-    /// characters as defined by the XML specification: space (#x20), tab (#x9),
-    /// carriage return (#xD) and line feed (#xA).
-    /// </summary>
-    /// <param name="s">The string to inspect</param>
-    /// <returns>If the string contains only XML whitespace characters; otherwise false</returns>
-    private static bool IsXmlWhitespaceOnly(string s) =>
-      s.All(c => c is ' ' or '\t' or '\r' or '\n');
 
     /// <summary>
     /// Ensures that the contents of the current node is an absolute URI and returns the URI.
