@@ -12,7 +12,7 @@ using System.Reflection;
 //
 
 
-[assembly: AssemblyVersion("2.11.3")]
-[assembly: AssemblyFileVersion("2.11.3")]
-[assembly: AssemblyInformationalVersion("2.11.3")]
+[assembly: AssemblyVersion("2.12.0")]
+[assembly: AssemblyFileVersion("2.12.0")]
+[assembly: AssemblyInformationalVersion("2.12.0")]
 [assembly: AssemblyKeyFile("../Sustainsys.Saml2.snk")]
