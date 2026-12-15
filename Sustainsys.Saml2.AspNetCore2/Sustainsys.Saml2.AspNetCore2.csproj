@@ -10,6 +10,7 @@
     <Copyright>Copyright © Sustainsys and contributors 2017-2026</Copyright>
     <PackageTags>SAML2 authentication AspNet SAML SSO</PackageTags>
     <PackageDescription>ASP.NET Core authentication handler for the SAML2 protocol, compatible with Asp.Net Core 2.X and up</PackageDescription>
+    <PackageReadmeFile>docs\README.md</PackageReadmeFile>
   </PropertyGroup>
 
 
@@ -33,6 +34,7 @@
 
   <ItemGroup>
     <None Include="..\nuget\sustainsys.png" Pack="true" PackagePath="\" />
+	<None Include="..\nuget\README.md" Pack="true" PackagePath="\docs" />
   </ItemGroup>
 
 </Project>

@@ -9,6 +9,7 @@
 	<Copyright>Copyright © Sustainsys and contributors 2017-2026</Copyright>
 	<PackageTags>SAML2 authentication AspNet SAML SSO</PackageTags>
     <PackageDescription>SAML2 protocol support. Do not use directly, use the high level package for your platform.</PackageDescription>
+	<PackageReadmeFile>docs\README.md</PackageReadmeFile>
     <TargetFrameworkProfile />
   </PropertyGroup>
 
@@ -26,6 +27,7 @@
   <ItemGroup>
     <Compile Include="..\VersionInfo.cs" Link="VersionInfo.cs" />
     <None Include="..\nuget\sustainsys.png" Pack="true" PackagePath="\" />
+    <None Include="..\nuget\README.md" Pack="true" PackagePath="\docs" />
   </ItemGroup>
 
   <ItemGroup Condition=" '$(TargetFramework)' == 'net8.0' ">

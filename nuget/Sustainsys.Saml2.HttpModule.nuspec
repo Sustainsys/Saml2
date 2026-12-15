@@ -22,8 +22,10 @@
         <dependency id="Sustainsys.Saml2" version="[$version$]" />
       </group>
     </dependencies>
+	<readme>docs\README.md</readme>
   </metadata>
   <files>
     <file src="..\nuget\Sustainsys.png" target="\" />
+	<file src="..\nuget\README.md" target="\docs" />
   </files>
 </package>

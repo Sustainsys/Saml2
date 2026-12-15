@@ -23,8 +23,10 @@
         <dependency id="Microsoft.AspNet.Mvc" version="4.0.20710" />
       </group>
     </dependencies>
+    <readme>docs\README.md</readme>
   </metadata>
   <files>
     <file src="..\nuget\sustainsys.png" target="\" />
+	<file src="..\nuget\README.md" target="\docs" />
   </files>
 </package>
