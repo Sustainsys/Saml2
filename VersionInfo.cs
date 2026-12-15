@@ -15,3 +15,4 @@ using System.Reflection;
 [assembly: AssemblyVersion("2.11.3")]
 [assembly: AssemblyFileVersion("2.11.3")]
 [assembly: AssemblyInformationalVersion("2.11.3")]
+[assembly: AssemblyKeyFile("../Sustainsys.Saml2.snk")]
