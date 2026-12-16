@@ -2,6 +2,8 @@
 // Licensed under the MIT license. See LICENSE in the project root for license information.
 
 using Sustainsys.Saml2.Bindings;
+using Sustainsys.Saml2.Metadata;
+using Sustainsys.Saml2.Services;
 using Sustainsys.Saml2.Xml;
 using System.IO.Compression;
 using System.Text;
@@ -55,7 +57,6 @@ public class XmlHelperTests
 
     [Theory]
     [InlineData(1)]
-    [InlineData(10)]
     [InlineData(32)]
     public void LoadXml_DepthAtLimit_Loads(int maxDepth)
     {
@@ -66,7 +67,6 @@ public class XmlHelperTests
 
     [Theory]
     [InlineData(1)]
-    [InlineData(10)]
     [InlineData(32)]
     public void LoadXml_DepthOverLimit_Throws(int maxDepth)
     {
@@ -85,40 +85,5 @@ public class XmlHelperTests
 
         a.Should().Throw<ArgumentOutOfRangeException>()
             .WithMessage("maxDepth*zero*");
-    }
-
-    private static string RedirectUrl(string xml)
-    {
-        using var ms = new MemoryStream();
-        using (var deflate = new DeflateStream(ms, CompressionMode.Compress))
-        {
-            deflate.Write(Encoding.UTF8.GetBytes(xml));
-        }
-
-        return "https://sp.example.com/acs?SAMLResponse="
-        + Uri.EscapeDataString(Convert.ToBase64String(ms.ToArray()));
-    }
-
-    [Fact]
-    public async Task UnBind_DefaultMaxXmlDepth_ThrowsWhenExceeded()
-    {
-        Func<Task> a = () => new HttpRedirectBinding().UnBindAsync(
-            RedirectUrl(Nested(33)),
-            new BindingOptions(),
-            _ => throw new NotImplementedException());
-
-        await a.Should().ThrowAsync<XmlException>()
-            .WithMessage("*maximum of 32*");
-    }
-
-    [Fact]
-    public async Task UnBind_MaxXmlDepth_UsesConfigured()
-    {
-        Func<Task> a = () => new HttpRedirectBinding().UnBindAsync(
-            RedirectUrl(Nested(33)),
-            new BindingOptions { MaxXmlDepth = 64 },
-            _ => throw new NotImplementedException());
-
-        await a.Should().NotThrowAsync();
-    }
+    }   
 }

@@ -1,7 +1,6 @@
 ﻿// Copyright (c) Sustainsys AB. All rights reserved.
 // Licensed under the MIT license. See LICENSE in the project root for license information.
 
-using Microsoft.Extensions.Options;
 using Sustainsys.Saml2.Metadata;
 using Sustainsys.Saml2.Saml;
 using Sustainsys.Saml2.Serialization;
@@ -44,8 +43,7 @@ public class MetadataLoader(ISamlXmlReader samlXmlReader) : IMetadadataLoader
         string location,
         int maxXmlDepth,
         IEnumerable<SigningKey>? trustedSigningKeys,
-        IEnumerable<string>? allowedAlgorithms
-        )
+        IEnumerable<string>? allowedAlgorithms)
     {
         XmlDocument xmlDoc = new();
         TrustLevel trustLevel;
