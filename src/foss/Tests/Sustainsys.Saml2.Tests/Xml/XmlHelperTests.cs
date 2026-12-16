@@ -1,7 +1,10 @@
 ﻿// Copyright (c) Sustainsys AB. All rights reserved.
 // Licensed under the MIT license. See LICENSE in the project root for license information.
 
+using Sustainsys.Saml2.Bindings;
 using Sustainsys.Saml2.Xml;
+using System.IO.Compression;
+using System.Text;
 using System.Xml;
 
 namespace Sustainsys.Saml2.Tests.Xml;
@@ -41,7 +44,7 @@ public class XmlHelperTests
     [InlineData("<!DOCTYPE lolz [<!ENTITY lol1 \"lol\"><!ENTITY lol2 \"&lol1;&lol1;\">]><x>&lol2;</x>")]
     public void LoadXmlIgnoresXXE(string xml)
     {
-        Action a = () => XmlHelpers.LoadXml(xml);
+        Action a = () => XmlHelpers.LoadXml(xml, 32);
 
         a.Should().Throw<XmlException>().WithMessage("DTD is prohibited*");
     }
@@ -84,14 +87,38 @@ public class XmlHelperTests
             .WithMessage("maxDepth*zero*");
     }
 
-    [Fact]
-    public void LoadXml_WithoutMaxDepth_UsesDefault32()
+    private static string RedirectUrl(string xml)
     {
-        Action atLimit = () => XmlHelpers.LoadXml(Nested(32));
-        Action overLimit = () => XmlHelpers.LoadXml(Nested(33));
+        using var ms = new MemoryStream();
+        using (var deflate = new DeflateStream(ms, CompressionMode.Compress))
+        {
+            deflate.Write(Encoding.UTF8.GetBytes(xml));
+        }
 
-        atLimit.Should().NotThrow();
-        overLimit.Should().Throw<XmlException>()
+        return "https://sp.example.com/acs?SAMLResponse="
+        + Uri.EscapeDataString(Convert.ToBase64String(ms.ToArray()));
+    }
+
+    [Fact]
+    public async Task UnBind_DefaultMaxXmlDepth_ThrowsWhenExceeded()
+    {
+        Func<Task> a = () => new HttpRedirectBinding().UnBindAsync(
+            RedirectUrl(Nested(33)),
+            new BindingOptions(),
+            _ => throw new NotImplementedException());
+
+        await a.Should().ThrowAsync<XmlException>()
             .WithMessage("*maximum of 32*");
+    }
+
+    [Fact]
+    public async Task UnBind_MaxXmlDepth_UsesConfigured()
+    {
+        Func<Task> a = () => new HttpRedirectBinding().UnBindAsync(
+            RedirectUrl(Nested(33)),
+            new BindingOptions { MaxXmlDepth = 64 },
+            _ => throw new NotImplementedException());
+
+        await a.Should().NotThrowAsync();
     }
 }

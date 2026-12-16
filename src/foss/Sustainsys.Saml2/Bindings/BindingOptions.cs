@@ -20,4 +20,9 @@ public class BindingOptions
     /// </summary>
     public int MaxRelayStateSize { get; set; } = Saml2Defaults.MaxRelayStateSize;
 
+    /// <summary>
+    /// Max number of node levels (elements and text) the reader accepts.
+    /// Default is 32.
+    /// </summary>
+    public int MaxXmlDepth { get; set; } = 32;
 }

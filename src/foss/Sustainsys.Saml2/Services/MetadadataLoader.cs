@@ -20,11 +20,12 @@ public interface IMetadadataLoader
     /// the cacheDuration and validUntil values.
     /// </summary>
     /// <param name="location">Location: URL or path</param>
+    /// <param name="maxDepth">Max number of node levels.</param>
     /// <param name="trustedSigningKeys">Signing key used to validate metadata</param>
     /// <param name="allowedAlgorithms">Allowed algorithms for signing/hashing</param>
     /// <returns>Metadata</returns>
     Task<MetadataBase?> GetMetadataAsync(
-        string location,
+        string location, int maxDepth,
         IEnumerable<SigningKey>? trustedSigningKeys,
         IEnumerable<string>? allowedAlgorithms);
 }
@@ -39,8 +40,10 @@ public class MetadataLoader(ISamlXmlReader samlXmlReader) : IMetadadataLoader
     /// <inheritdoc/>
     public async Task<MetadataBase?> GetMetadataAsync(
         string location,
+        int maxDepth,
         IEnumerable<SigningKey>? trustedSigningKeys,
-        IEnumerable<string>? allowedAlgorithms)
+        IEnumerable<string>? allowedAlgorithms
+        )
     {
         XmlDocument xmlDoc = new();
         TrustLevel trustLevel;
@@ -60,7 +63,8 @@ public class MetadataLoader(ISamlXmlReader samlXmlReader) : IMetadadataLoader
                 return null;
             }
 
-            xmlDoc.Load(await result.Content.ReadAsStreamAsync());
+            var content = await result.Content.ReadAsStringAsync();
+            xmlDoc = XmlHelpers.LoadXml(content, maxDepth);
         }
         else
         {

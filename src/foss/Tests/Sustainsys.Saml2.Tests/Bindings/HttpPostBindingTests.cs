@@ -174,7 +174,7 @@ public class HttpPostBindingTests
 
         OutboundSaml2Message msg = new()
         {
-            Xml = XmlHelpers.LoadXml("<x />").DocumentElement!,
+            Xml = XmlHelpers.LoadXml("<x />", 32).DocumentElement!,
             Binding = "uri:ignored",
             Destination = "https://destination.example.com",
             Name = "WHATEVERNAME",

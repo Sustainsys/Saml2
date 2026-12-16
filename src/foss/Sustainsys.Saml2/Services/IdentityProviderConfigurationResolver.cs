@@ -28,6 +28,11 @@ public class IdentityProviderConfigurationResolverContext
     /// HttpContext
     /// </summary>
     public required HttpContext HttpContext { get; set; }
+
+    /// <summary>
+    /// Max number of node levels
+    /// </summary>
+    public required int MaxXmlDepth { get; set; }
 }
 
 /// <summary>
@@ -67,6 +72,7 @@ public class IdentityProviderConfigurationResolver
                 context.StaticConfiguration.MetadataLocation
                 ?? context.StaticConfiguration.EntityId
                 ?? throw new InvalidOperationException("EntityId or MetadataLocation must be set."),
+                context.MaxXmlDepth,
                 context.StaticConfiguration.SigningKeys,
                 context.StaticConfiguration.AllowedAlgorithms);
         }
