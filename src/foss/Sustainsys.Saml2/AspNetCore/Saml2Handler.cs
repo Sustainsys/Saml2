@@ -93,7 +93,7 @@ public class Saml2Handler(
             {
                 HttpContext = Context,
                 StaticConfiguration = Options.IdentityProvider,
-                MaxXmlDepth = Options.BindingOptions.MaxXmlDepth,
+                MaxXmlDepth = Options.MetadataOptions.MaxXmlDepth,
             };
 
             await resolver.GetEffectiveConfigurationAsync(context);

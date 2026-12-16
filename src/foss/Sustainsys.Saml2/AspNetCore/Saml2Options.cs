@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Sustainsys.Saml2.Bindings;
+using Sustainsys.Saml2.Metadata;
 using Sustainsys.Saml2.Saml;
 
 namespace Sustainsys.Saml2.AspNetCore;
@@ -75,4 +76,9 @@ public class Saml2Options : RemoteAuthenticationOptions
     /// Options for bindings
     /// </summary>
     public BindingOptions BindingOptions { get; set; } = new();
+
+    /// <summary>
+    /// Options for metadata loading
+    /// </summary>
+    public MetadataOptions MetadataOptions { get; set; } = new();
 }

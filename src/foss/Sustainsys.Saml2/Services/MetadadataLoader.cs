@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Sustainsys AB. All rights reserved.
 // Licensed under the MIT license. See LICENSE in the project root for license information.
 
+using Microsoft.Extensions.Options;
 using Sustainsys.Saml2.Metadata;
 using Sustainsys.Saml2.Saml;
 using Sustainsys.Saml2.Serialization;
@@ -20,12 +21,13 @@ public interface IMetadadataLoader
     /// the cacheDuration and validUntil values.
     /// </summary>
     /// <param name="location">Location: URL or path</param>
-    /// <param name="maxDepth">Max number of node levels.</param>
     /// <param name="trustedSigningKeys">Signing key used to validate metadata</param>
+    /// <param name="MaxXmlDepth">Maximum XML depth</param>
     /// <param name="allowedAlgorithms">Allowed algorithms for signing/hashing</param>
     /// <returns>Metadata</returns>
     Task<MetadataBase?> GetMetadataAsync(
-        string location, int maxDepth,
+        string location,
+        int MaxXmlDepth,
         IEnumerable<SigningKey>? trustedSigningKeys,
         IEnumerable<string>? allowedAlgorithms);
 }
@@ -40,7 +42,7 @@ public class MetadataLoader(ISamlXmlReader samlXmlReader) : IMetadadataLoader
     /// <inheritdoc/>
     public async Task<MetadataBase?> GetMetadataAsync(
         string location,
-        int maxDepth,
+        int maxXmlDepth,
         IEnumerable<SigningKey>? trustedSigningKeys,
         IEnumerable<string>? allowedAlgorithms
         )
@@ -64,7 +66,7 @@ public class MetadataLoader(ISamlXmlReader samlXmlReader) : IMetadadataLoader
             }
 
             var content = await result.Content.ReadAsStringAsync();
-            xmlDoc = XmlHelpers.LoadXml(content, maxDepth);
+            xmlDoc = XmlHelpers.LoadXml(content, maxXmlDepth);
         }
         else
         {
