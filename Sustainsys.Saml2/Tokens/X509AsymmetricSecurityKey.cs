@@ -47,7 +47,7 @@ namespace Sustainsys.Saml2.Tokens
 				case SecurityAlgorithms.RsaSha384Signature:
 				case SecurityAlgorithms.RsaSha512Signature:
 #if NET8_0_OR_GREATER
-				case AdditionalSecurityAlgorithms.RsaSha256MGF1Signature:
+				case SecurityAlgorithms.RsaSha256MGF1Signature:
 #endif
                     if (aa is RSA)
 						return aa;
