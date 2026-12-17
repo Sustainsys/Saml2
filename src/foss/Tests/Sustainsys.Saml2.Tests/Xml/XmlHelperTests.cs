@@ -77,5 +77,5 @@ public class XmlHelperTests
 
         a.Should().Throw<ArgumentOutOfRangeException>()
             .WithMessage("maxDepth*zero*");
-    }   
+    }
 }
