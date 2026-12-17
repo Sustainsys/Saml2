@@ -5,6 +5,7 @@ using Sustainsys.Saml2.Common;
 using Sustainsys.Saml2.Saml;
 using System.Diagnostics;
 using System.Security.Cryptography.Xml;
+using System.Text;
 using System.Xml;
 
 namespace Sustainsys.Saml2.Xml;
@@ -293,20 +294,80 @@ public class XmlTraverser
 
     /// <summary>
     /// Ensures that the contents of the current node is only text and returns the text.
+    /// Adds an error if the contents is empty or only whitespace.
     /// </summary>
-    /// <returns></returns>
-    public string GetTextContents()
+    public string GetStringContents() => GetStringContents(allowWhitespaceOnly: false);
+
+    /// <summary>
+    /// Ensures that the contents of the current node is only text and returns the text.
+    /// </summary>
+    /// <param name="allowWhitespaceOnly">If <c>true</c>, empty or whitespace-only content is accepted.</param>
+    public string GetStringContents(bool allowWhitespaceOnly)
     {
+        var node = CurrentNode!;
         IgnoreChildren();
-        return CurrentNode!.InnerText;
+
+        var text = new StringBuilder();
+        var hasNonWhitespace = false;
+
+        foreach (XmlNode child in node.ChildNodes)
+        {
+            switch (child.NodeType)
+            {
+                case XmlNodeType.Text:
+                case XmlNodeType.CDATA:
+                    var value = child.Value ?? string.Empty;
+                    text.Append(value);
+                    // Set the flag if this node contains at least one non-whitespace character.
+                    // The flag is never reset, and the check is skipped once it is true,
+                    // since one non-whitespace character anywhere in the element is enough.
+                    if (!hasNonWhitespace && value.Any(c => !" \t\r\n".Contains(c)))
+                    {
+                        hasNonWhitespace = true;
+                    }
+                    break;
+                case XmlNodeType.Whitespace:
+                case XmlNodeType.SignificantWhitespace:
+                    text.Append(child.Value);
+                    break;
+                case XmlNodeType.Comment:
+                case XmlNodeType.ProcessingInstruction:
+                    break;
+                default:
+                    AddError(
+                        ErrorReason.UnsupportedNodeType,
+                        $"Unexpected node type {child.NodeType} in element {node.LocalName}. Only text and CDATA nodes are allowed.");
+                    break;
+            }
+        }
+        var result = text.ToString();
+
+        if (!allowWhitespaceOnly)
+        {
+            if (result.Length == 0)
+            {
+                AddError(
+                    ErrorReason.EmptyElement,
+                    $"Contents of element \"{node.LocalName}\" must contain at least one non-whitespace character, but the element is empty.");
+            }
+            else if (!hasNonWhitespace)
+            {
+                AddError(
+                    ErrorReason.WhitespaceOnlyString,
+                    $"Contents of element \"{node.LocalName}\" must contain at least one non-whitespace character, but it contains only whitespace.");
+            }
+        }
+
+        return result;
     }
+
     /// <summary>
     /// Ensures that the contents of the current node is an absolute URI and returns the URI.
     /// </summary>
     /// <returns>URI as string</returns>
     public string GetAbsoluteUriContents()
     {
-        var value = GetTextContents();
+        var value = GetStringContents(allowWhitespaceOnly: true);
 
         if (string.IsNullOrEmpty(value))
         {

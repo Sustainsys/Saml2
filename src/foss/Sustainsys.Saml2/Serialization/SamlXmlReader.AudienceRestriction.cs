@@ -34,7 +34,7 @@ public partial class SamlXmlReader
 
         while (source.EnsureName(Elements.Audience, Namespaces.SamlUri))
         {
-            result.Audiences.Add(source.GetTextContents());
+            result.Audiences.Add(source.GetStringContents());
             source.MoveNext(true);
         }
     }
