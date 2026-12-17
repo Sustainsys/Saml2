@@ -222,7 +222,12 @@ public class XmlTraverserTests
     [InlineData("<name>Kal<!--x-->le</name>", "Kalle")]
     [InlineData("<name>user@example.com<!---->.example.net</name>", "user@example.com.example.net")]
     [InlineData("<name>&#160;</name>", "\u00A0")]
-    public void GetTextContents_TextOnly_ReturnsTextWithoutErrors(string xml, string expected)
+    [InlineData("<name>Kal<?pi x?>le</name>", "Kalle")]
+    [InlineData("<name>Kalle<![CDATA[ ]]></name>", "Kalle ")]
+    [InlineData("<name><![CDATA[ ]]>Kalle</name>", " Kalle")]
+    [InlineData("<name>A<!--x--> <!--y-->B</name>", "A B")]
+    [InlineData("<name xml:space=\"preserve\">A<!--x--> <!--y-->B</name>", "A B")]
+    public void GetStringContents_TextOnly_ReturnsTextWithoutErrors(string xml, string expected)
     {
         var subject = GetXmlTraverser(xml);
 
@@ -238,6 +243,8 @@ public class XmlTraverserTests
     [InlineData("<name/>", ErrorReason.EmptyElement, "*empty*")]
     [InlineData("<name>   </name>", ErrorReason.WhitespaceOnlyString, "*non-whitespace*")]
     [InlineData("<name><![CDATA[   ]]></name>", ErrorReason.WhitespaceOnlyString, "*only whitespace*")]
+    [InlineData("<name>&#9;&#13;&#10;</name>", ErrorReason.WhitespaceOnlyString, "*whitespace*")]
+    [InlineData("<name xml:space=\"preserve\">   </name>", ErrorReason.WhitespaceOnlyString, "*whitespace*")]
     public void GetStringContents_InvalidContent_ReportsError(string xml, ErrorReason expectedReason, string expectedMessage)
     {
         var subject = GetXmlTraverser(xml);
