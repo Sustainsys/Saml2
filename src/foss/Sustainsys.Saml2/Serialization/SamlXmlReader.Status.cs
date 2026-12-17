@@ -40,15 +40,39 @@ partial class SamlXmlReader
         }
     }
 
+    private const int MaxStatusCodeDepth = 10;
+
     /// <summary>
     /// Reads a status code
     /// </summary>
-    /// <param name="source"></param>
+    /// <param name="source">Xml Traverser</param>
     protected virtual StatusCode ReadStatusCode(XmlTraverser source)
+    => ReadStatusCode(source, depth: 0);
+
+    private StatusCode ReadStatusCode(XmlTraverser source, int depth)
     {
         var result = Create<StatusCode>();
-
         ReadAttributes(source, result);
+
+        var children = source.GetChildren();
+
+        if (children.MoveNext(true) && children.EnsureName(Elements.StatusCode, Namespaces.SamlpUri))
+        {
+            var currentNode = children.CurrentNode;
+            if (depth >= MaxStatusCodeDepth)
+            {
+                source.Errors.Add(new Error(ErrorReason.MaxDepthExceeded,
+                    currentNode!.LocalName,
+                    currentNode,
+                    $"StatusCode depth exceeds maximum of {MaxStatusCodeDepth}"));
+            }
+            else
+            {
+                result.SubStatusCode = ReadStatusCode(children, depth + 1);
+            }
+
+            children.MoveNext(true);
+        }
 
         return result;
     }
