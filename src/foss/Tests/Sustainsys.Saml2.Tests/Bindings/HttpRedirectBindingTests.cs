@@ -6,7 +6,9 @@ using Microsoft.AspNetCore.WebUtilities;
 using NSubstitute;
 using Sustainsys.Saml2.Bindings;
 using System.IO.Compression;
+using System.Text;
 using System.Xml;
+using static Sustainsys.Saml2.Tests.Xml.NestedXml;
 
 namespace Sustainsys.Saml2.Tests.Bindings;
 
@@ -188,5 +190,40 @@ public class HttpRedirectBindingTests
             s => s.UnBindAsync(url, bindingOptions, x => Task.FromResult(new Saml2Entity())))
             .Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("RelayState*length*exceeds*");
+    }
+
+    private static string RedirectUrl(string xml)
+    {
+        using var ms = new MemoryStream();
+        using (var deflate = new DeflateStream(ms, CompressionMode.Compress))
+        {
+            deflate.Write(Encoding.UTF8.GetBytes(xml));
+        }
+
+        return "https://sp.example.com/acs?SAMLResponse="
+        + Uri.EscapeDataString(Convert.ToBase64String(ms.ToArray()));
+    }
+
+    [Fact]
+    public async Task UnBind_DefaultMaxXmlDepth_ThrowsWhenExceeded()
+    {
+        Func<Task> a = () => new HttpRedirectBinding().UnBindAsync(
+            RedirectUrl(Create(33)),
+            new BindingOptions(),
+            _ => throw new NotImplementedException());
+
+        await a.Should().ThrowAsync<XmlException>()
+            .WithMessage("*maximum of 32*");
+    }
+
+    [Fact]
+    public async Task UnBind_MaxXmlDepth_UsesConfigured()
+    {
+        Func<Task> a = () => new HttpRedirectBinding().UnBindAsync(
+            RedirectUrl(Create(33)),
+            new BindingOptions { MaxXmlDepth = 64 },
+            _ => throw new NotImplementedException());
+
+        await a.Should().NotThrowAsync();
     }
 }

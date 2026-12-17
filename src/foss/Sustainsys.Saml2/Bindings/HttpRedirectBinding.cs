@@ -99,7 +99,7 @@ public class HttpRedirectBinding : FrontChannelBinding, IHttpRedirectBinding
             throw new InvalidOperationException("SAMLResponse or SAMLRequest parameter not found");
         }
 
-        var xd = XmlHelpers.LoadXml(Inflate(message, bindingOptions));
+        var xd = XmlHelpers.LoadXml(Inflate(message, bindingOptions), bindingOptions.MaxXmlDepth);
 
         return Task.FromResult(new InboundSaml2Message()
         {

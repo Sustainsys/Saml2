@@ -108,12 +108,15 @@ public static class XmlHelpers
     /// Creates an Xml document with good settings and load the supplied string into it.
     /// </summary>
     /// <param name="xml">Encoded xml string to load</param>
+    /// <param name="maxDepth">Maximum depth for the XML reader</param>
     /// <returns>XmlDocument</returns>
-    public static XmlDocument LoadXml(string xml)
+    public static XmlDocument LoadXml(string xml, int maxDepth)
     {
-        var xr = new XmlTextReader(new StringReader(xml))
+        using var xr = new DepthLimitingXmlTextReader(new StringReader(xml), maxDepth)
         {
-            DtdProcessing = DtdProcessing.Prohibit
+            // Prohibit DTDs and disable external resolution, preventing XXE.
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null
         };
 
         // We do preserve white space though, to not break signatures.
@@ -126,5 +129,31 @@ public static class XmlHelpers
         xd.Load(xr);
 
         return xd;
+    }
+
+    private sealed class DepthLimitingXmlTextReader : XmlTextReader
+    {
+        private readonly int maxDepth;
+
+        public DepthLimitingXmlTextReader(StringReader reader, int maxDepth) : base(reader)
+        {
+            if (maxDepth < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(maxDepth), "maxDepth must be greater than zero");
+            }
+            this.maxDepth = maxDepth;
+        }
+
+        public override bool Read()
+        {
+            var result = base.Read();
+
+            if (base.Depth >= maxDepth)
+            {
+                throw new XmlException($"XML depth exceeded maximum of {maxDepth}", null, LineNumber, LinePosition);
+            }
+
+            return result;
+        }
     }
 }

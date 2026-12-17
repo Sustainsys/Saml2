@@ -3,6 +3,7 @@
 
 using Sustainsys.Saml2.Xml;
 using System.Xml;
+using static Sustainsys.Saml2.Tests.Xml.NestedXml;
 
 namespace Sustainsys.Saml2.Tests.Xml;
 
@@ -41,8 +42,40 @@ public class XmlHelperTests
     [InlineData("<!DOCTYPE lolz [<!ENTITY lol1 \"lol\"><!ENTITY lol2 \"&lol1;&lol1;\">]><x>&lol2;</x>")]
     public void LoadXmlIgnoresXXE(string xml)
     {
-        Action a = () => XmlHelpers.LoadXml(xml);
+        Action a = () => XmlHelpers.LoadXml(xml, 32);
 
         a.Should().Throw<XmlException>().WithMessage("DTD is prohibited*");
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(32)]
+    public void LoadXml_DepthAtLimit_Loads(int maxDepth)
+    {
+        Action a = () => XmlHelpers.LoadXml(Create(maxDepth), maxDepth);
+
+        a.Should().NotThrow();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(32)]
+    public void LoadXml_DepthOverLimit_Throws(int maxDepth)
+    {
+        Action a = () => XmlHelpers.LoadXml(Create(maxDepth + 1), maxDepth);
+
+        a.Should().Throw<XmlException>()
+            .WithMessage("*exceeded*maximum*");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void LoadXml_MaxDepthLessThanOne_Throws(int maxDepth)
+    {
+        Action a = () => XmlHelpers.LoadXml("<a/>", maxDepth);
+
+        a.Should().Throw<ArgumentOutOfRangeException>()
+            .WithMessage("maxDepth*zero*");
     }
 }

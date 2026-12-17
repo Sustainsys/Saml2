@@ -39,7 +39,7 @@ public class HttpPostBinding() : FrontChannelBinding(Constants.BindingUris.HttpP
         var xml = DecodeMessage(httpRequest, name, bindingOptions);
         var relayState = ExtractRelayState(httpRequest, bindingOptions);
 
-        var xd = XmlHelpers.LoadXml(xml);
+        var xd = XmlHelpers.LoadXml(xml, bindingOptions.MaxXmlDepth);
 
         return Task.FromResult(new InboundSaml2Message
         {

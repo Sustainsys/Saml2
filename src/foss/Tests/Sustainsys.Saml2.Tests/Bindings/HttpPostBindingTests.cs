@@ -2,11 +2,14 @@
 // Licensed under the MIT license. See LICENSE in the project root for license information.
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Primitives;
 using NSubstitute;
 using Sustainsys.Saml2.Bindings;
 using Sustainsys.Saml2.Xml;
 using System.IO.Pipelines;
+using System.Text;
 using System.Xml;
+using static Sustainsys.Saml2.Tests.Xml.NestedXml;
 
 namespace Sustainsys.Saml2.Tests.Bindings;
 
@@ -174,7 +177,7 @@ public class HttpPostBindingTests
 
         OutboundSaml2Message msg = new()
         {
-            Xml = XmlHelpers.LoadXml("<x />").DocumentElement!,
+            Xml = XmlHelpers.LoadXml("<x />", 32).DocumentElement!,
             Binding = "uri:ignored",
             Destination = "https://destination.example.com",
             Name = "WHATEVERNAME",
@@ -190,5 +193,41 @@ public class HttpPostBindingTests
 
         html.Should().Contain("name=\"WHATEVERNAME\" value=\"PHggLz4=\"");
         html.Should().Contain("name=\"RelayState\" value=\"Foo&amp;&quot;Bar&quot;\"");
+    }
+
+    private static HttpRequest PostRequest(string xml)
+    {
+        var request = Substitute.For<HttpRequest>();
+        request.Method = "POST";
+        request.ContentType = "application/x-www-form-urlencoded";
+        request.Form = new FormCollection(new Dictionary<string, StringValues>
+        {
+            ["SAMLResponse"] = Convert.ToBase64String(Encoding.UTF8.GetBytes(xml))
+        });
+
+        return request;
+    }
+
+    [Fact]
+    public async Task UnBind_DefaultMaxXmlDepth_ThrowsWhenExceeded()
+    {
+        Func<Task> a = () => new HttpPostBinding().UnBindAsync(
+            PostRequest(Create(33)),
+            new BindingOptions(),
+            _ => throw new NotImplementedException());
+
+        await a.Should().ThrowAsync<XmlException>()
+            .WithMessage("*maximum of 32*");
+    }
+
+    [Fact]
+    public async Task UnBind_MaxXmlDepth_UsesConfigured()
+    {
+        Func<Task> a = () => new HttpPostBinding().UnBindAsync(
+            PostRequest(Create(33)),
+            new BindingOptions { MaxXmlDepth = 64 },
+            _ => throw new NotImplementedException());
+
+        await a.Should().NotThrowAsync();
     }
 }
