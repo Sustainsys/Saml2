@@ -8,6 +8,7 @@ using Sustainsys.Saml2.Bindings;
 using System.IO.Compression;
 using System.Text;
 using System.Xml;
+using static Sustainsys.Saml2.Tests.Xml.NestedXml;
 
 namespace Sustainsys.Saml2.Tests.Bindings;
 
@@ -191,10 +192,6 @@ public class HttpRedirectBindingTests
             .WithMessage("RelayState*length*exceeds*");
     }
 
-    private static string Nested(int levels) =>
-       String.Concat(Enumerable.Repeat("<a>", levels)) +
-       String.Concat(Enumerable.Repeat("</a>", levels));
-
     private static string RedirectUrl(string xml)
     {
         using var ms = new MemoryStream();
@@ -211,7 +208,7 @@ public class HttpRedirectBindingTests
     public async Task UnBind_DefaultMaxXmlDepth_ThrowsWhenExceeded()
     {
         Func<Task> a = () => new HttpRedirectBinding().UnBindAsync(
-            RedirectUrl(Nested(33)),
+            RedirectUrl(Create(33)),
             new BindingOptions(),
             _ => throw new NotImplementedException());
 
@@ -223,7 +220,7 @@ public class HttpRedirectBindingTests
     public async Task UnBind_MaxXmlDepth_UsesConfigured()
     {
         Func<Task> a = () => new HttpRedirectBinding().UnBindAsync(
-            RedirectUrl(Nested(33)),
+            RedirectUrl(Create(33)),
             new BindingOptions { MaxXmlDepth = 64 },
             _ => throw new NotImplementedException());
 

@@ -1,13 +1,9 @@
 ﻿// Copyright (c) Sustainsys AB. All rights reserved.
 // Licensed under the MIT license. See LICENSE in the project root for license information.
 
-using Sustainsys.Saml2.Bindings;
-using Sustainsys.Saml2.Metadata;
-using Sustainsys.Saml2.Services;
 using Sustainsys.Saml2.Xml;
-using System.IO.Compression;
-using System.Text;
 using System.Xml;
+using static Sustainsys.Saml2.Tests.Xml.NestedXml;
 
 namespace Sustainsys.Saml2.Tests.Xml;
 
@@ -51,16 +47,12 @@ public class XmlHelperTests
         a.Should().Throw<XmlException>().WithMessage("DTD is prohibited*");
     }
 
-    private static string Nested(int levels) =>
-        String.Concat(Enumerable.Repeat("<a>", levels)) +
-        String.Concat(Enumerable.Repeat("</a>", levels));
-
     [Theory]
     [InlineData(1)]
     [InlineData(32)]
     public void LoadXml_DepthAtLimit_Loads(int maxDepth)
     {
-        Action a = () => XmlHelpers.LoadXml(Nested(maxDepth), maxDepth);
+        Action a = () => XmlHelpers.LoadXml(Create(maxDepth), maxDepth);
 
         a.Should().NotThrow();
     }
@@ -70,7 +62,7 @@ public class XmlHelperTests
     [InlineData(32)]
     public void LoadXml_DepthOverLimit_Throws(int maxDepth)
     {
-        Action a = () => XmlHelpers.LoadXml(Nested(maxDepth + 1), maxDepth);
+        Action a = () => XmlHelpers.LoadXml(Create(maxDepth + 1), maxDepth);
 
         a.Should().Throw<XmlException>()
             .WithMessage("*exceeded*maximum*");
