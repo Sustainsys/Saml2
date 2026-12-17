@@ -66,8 +66,11 @@ partial class SamlXmlReader
                     currentNode,
                     $"StatusCode depth exceeds maximum of {MaxStatusCodeDepth}"));
             }
+            else
+            {
+                result.SubStatusCode = ReadStatusCode(children, depth + 1);
+            }
 
-            result.SubStatusCode = ReadStatusCode(children, depth + 1);
             children.MoveNext(true);
         }
 

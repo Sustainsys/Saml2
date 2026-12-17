@@ -228,16 +228,17 @@ partial class SamlXmlReaderTests
     public void ReadResponse_StatusCodeDepthExceedsMax()
     {
         var source = GetXmlElement(nameof(ReadResponse_NestedStatusCode_SubStatusCode));
-        var statusCode = (XmlElement)source.SelectSingleNode("//samlp:StatusCode", source.GetNsMgr())!;
-        var subStatusCode = (XmlElement)statusCode.SelectSingleNode("samlp:StatusCode", source.GetNsMgr())!;
-        var subSubStatusCode = (XmlElement)subStatusCode.SelectSingleNode("samlp:StatusCode", source.GetNsMgr())!;
-        // Add levels of StatusCode, which exceeds the max depth of 10
-        for (int i = 0; i < 7; i++)
+        var innermost = (XmlElement)source.SelectSingleNode(
+            "//samlp:StatusCode[not(samlp:StatusCode)]", source.GetNsMgr())!;
+
+        // The file has 3 levels, 3 + 9 = 12, gives depth 11, one more than MaxStatusCodeDepth (10).
+        for (var i = 0; i < 9; i++)
         {
-            var newSubSubStatusCode = source.OwnerDocument!.CreateElement("samlp", "StatusCode", Constants.Namespaces.SamlpUri);
-            newSubSubStatusCode.SetAttribute("Value", $"urn:oasis:names:tc:SAML:2.0:status:Level{i + 4}");
-            subSubStatusCode.AppendChild(newSubSubStatusCode);
-            subSubStatusCode = newSubSubStatusCode;
+            var child = source.OwnerDocument!.CreateElement(
+                "samlp", "StatusCode", Constants.Namespaces.SamlpUri);
+            child.SetAttribute("Value", $"urn:oasis:names:tc:SAML:2.0:status:Level{i + 4}");
+            innermost.AppendChild(child);
+            innermost = child;
         }
 
         var subject = new SamlXmlReader();
