@@ -321,7 +321,7 @@ public class XmlTraverser
                     // Set the flag if this node contains at least one non-whitespace character.
                     // The flag is never reset, and the check is skipped once it is true,
                     // since one non-whitespace character anywhere in the element is enough.
-                    if (!hasNonWhitespace && value.Any(c => c is not (' ' or '\t' or '\r' or '\n')))
+                    if (!hasNonWhitespace && value.Any(c => !" \t\r\n".Contains(c)))
                     {
                         hasNonWhitespace = true;
                     }
