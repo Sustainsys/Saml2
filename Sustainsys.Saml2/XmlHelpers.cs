@@ -689,6 +689,9 @@ namespace Sustainsys.Saml2
                 .Where(f => f.Name.StartsWith("XmlDsigRSASHA", StringComparison.Ordinal))
                 .Select(f => (string)f.GetRawConstantValue())
                 .OrderBy(f => f)
+#if NET8_0_OR_GREATER
+                .Concat(new[] { SecurityAlgorithms.RsaSha256MGF1Signature })
+#endif
                 .ToArray();
 
         internal static readonly string[] KnownSigningAlgorithms =
