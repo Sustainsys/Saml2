@@ -3,6 +3,7 @@
 
 using Sustainsys.Saml2.Saml;
 using Sustainsys.Saml2.Xml;
+using static Sustainsys.Saml2.Constants;
 
 namespace Sustainsys.Saml2.Serialization;
 
@@ -17,10 +18,29 @@ public partial class SamlXmlReader
     {
         var result = Create<NameId>();
 
-        // Read the text value of the NameID element and the Format attribute
-        result.Value = source.GetTextContents();
-        result.Format = source.GetAbsoluteUriAttribute("Format");
+        ReadAttributes(source, result);
+        ReadElements(source, result);
 
         return result;
+    }
+
+    /// <summary>
+    /// Read the Format attribute of the NameId element.
+    /// </summary>
+    /// <param name="source">Xml Traverser to read from</param>
+    /// <param name="nameId">NameId to populate</param>
+    protected virtual void ReadAttributes(XmlTraverser source, NameId nameId)
+    {
+        nameId.Format = source.GetAbsoluteUriAttribute(Attributes.Format);
+    }
+
+    /// <summary>
+    /// Read the text value of the NameId element.
+    /// </summary>
+    /// <param name="source">Xml Traverser to read from</param>
+    /// <param name="nameId">NameId to populate</param>
+    protected virtual void ReadElements(XmlTraverser source, NameId nameId)
+    {
+        nameId.Value = source.GetTextContents();
     }
 }

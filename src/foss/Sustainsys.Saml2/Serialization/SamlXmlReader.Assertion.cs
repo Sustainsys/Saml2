@@ -112,19 +112,29 @@ public partial class SamlXmlReader
 
         if (source.HasName(Elements.AttributeStatement, Namespaces.SamlUri))
         {
-            var attributes = source.GetChildren();
-
-            if (attributes.MoveNext(false))
-            {
-                do
-                {
-                    if (attributes.EnsureName(Elements.Attribute, Namespaces.SamlUri))
-                    {
-                        assertion.Attributes.Add(ReadAttribute(attributes));
-                    }
-                } while (attributes.MoveNext(true));
-            }
+            ReadAttributeStatements(source, assertion);
             source.MoveNext(true);
+        }
+    }
+
+    /// <summary>
+    /// Read the contents of an AttributeStatement
+    /// </summary>
+    /// <param name="source">Xml Traverser to read from</param>
+    /// <param name="assertion">Assertion to add the attributes to</param>
+    protected virtual void ReadAttributeStatements(XmlTraverser source, Assertion assertion)
+    {
+        var attributes = source.GetChildren();
+
+        if (attributes.MoveNext(false))
+        {
+            do
+            {
+                if (attributes.EnsureName(Elements.Attribute, Namespaces.SamlUri))
+                {
+                    assertion.Attributes.Add(ReadAttribute(attributes));
+                }
+            } while (attributes.MoveNext(true));
         }
     }
 }

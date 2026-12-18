@@ -44,6 +44,33 @@ partial class SamlXmlReader
     }
 
     /// <summary>
+    /// Read the current element if it is a RoleDescriptor.
+    /// </summary>
+    /// <param name="source">Source data</param>
+    /// <param name="entityDescriptor">EntityDescriptor to populate</param>
+    /// <returns>True if the current element was a RoleDescriptor</returns>
+    protected virtual bool TryReadRoleDescriptor(XmlTraverser source, EntityDescriptor entityDescriptor)
+    {
+        switch (source.CurrentNode?.LocalName)
+        {
+            case Elements.RoleDescriptor:
+                entityDescriptor.RoleDescriptors.Add(ReadRoleDescriptor(source));
+                return true;
+            case Elements.IDPSSODescriptor:
+                entityDescriptor.RoleDescriptors.Add(ReadIDPSSODescriptor(source));
+                return true;
+            case Elements.SPSSODescriptor:
+            case Elements.AuthnAuthorityDescriptor:
+            case Elements.AttributeAuthorityDescriptor:
+            case Elements.PDPDescriptor:
+                source.IgnoreChildren();
+                return true;
+            default:
+                return false; // Nope, something else.
+        }
+    }
+
+    /// <summary>
     /// Read attributes of EntityDescriptor
     /// </summary>
     /// <param name="source">Source data</param>
@@ -84,24 +111,7 @@ partial class SamlXmlReader
         {
             if (source.EnsureNamespace(Namespaces.MetadataUri))
             {
-                switch (source.CurrentNode?.LocalName)
-                {
-                    case Elements.RoleDescriptor:
-                        entityDescriptor.RoleDescriptors.Add(ReadRoleDescriptor(source));
-                        break;
-                    case Elements.IDPSSODescriptor:
-                        entityDescriptor.RoleDescriptors.Add(ReadIDPSSODescriptor(source));
-                        break;
-                    case Elements.SPSSODescriptor:
-                    case Elements.AuthnAuthorityDescriptor:
-                    case Elements.AttributeAuthorityDescriptor:
-                    case Elements.PDPDescriptor:
-                        source.IgnoreChildren();
-                        break;
-                    default:
-                        wasRoleDescriptor = false; // Nope, something else.
-                        break;
-                }
+                wasRoleDescriptor = TryReadRoleDescriptor(source, entityDescriptor);
             }
         } while (wasRoleDescriptor && source.MoveNext(true));
 

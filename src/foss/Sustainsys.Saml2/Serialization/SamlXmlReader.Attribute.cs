@@ -45,17 +45,25 @@ public partial class SamlXmlReader
         {
             if (source.EnsureName(Elements.AttributeValue, Namespaces.SamlUri))
             {
-                var isNull = source.GetBoolAttribute(Attributes.nil, Namespaces.XsiUri);
-
-                if (isNull.HasValue && isNull.Value)
-                {
-                    attribute.Values.Add(null);
-                }
-                else
-                {
-                    attribute.Values.Add(source.GetTextContents());
-                }
+                attribute.Values.Add(ReadAttributeValue(source));
             }
         }
+    }
+
+    /// <summary>
+    /// Reads the contents of an AttributeValue
+    /// </summary>
+    /// <param name="source">XML traverser positioned at the AttributeValue</param>
+    /// <returns>The value, or null if xsi:nil is true</returns>
+    protected virtual string? ReadAttributeValue(XmlTraverser source)
+    {
+        var isNull = source.GetBoolAttribute(Attributes.nil, Namespaces.XsiUri);
+
+        if (isNull.HasValue && isNull.Value)
+        {
+            return null;
+        }
+
+        return source.GetTextContents();
     }
 }
